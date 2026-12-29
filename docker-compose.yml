@@ -1,0 +1,45 @@
+x-common-config: &common-config
+  build:
+    context: .
+    dockerfile: Dockerfile
+    args:
+      DAISY_CHANNELS: ${DAISY_CHANNELS:-whatsapp}
+  environment:
+    DAISY_DOCKER_BOOTSTRAP: "1"
+    DAISY_WEB_TOKEN: ${DAISY_WEB_TOKEN:-}
+  volumes:
+    - ~/.daisy:/home/daisy/.daisy
+  cap_drop:
+    - ALL
+  cap_add:
+    - CHOWN
+    - SETGID
+    - SETUID
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  daisy-gateway:
+    container_name: daisy-gateway
+    <<: *common-config
+    command: ["gateway"]
+    restart: unless-stopped
+    ports:
+      - 127.0.0.1:18790:18790
+      - 8765:8765
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 1G
+        reservations:
+          cpus: "0.25"
+          memory: 256M
+
+  daisy-cli:
+    <<: *common-config
+    profiles:
+      - cli
+    command: ["status"]
+    stdin_open: true
+    tty: true
