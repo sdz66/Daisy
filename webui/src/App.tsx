@@ -56,6 +56,7 @@ const AuthForm = lazyNamed(() => import("@/components/shell/AuthForm"), m => m.A
 export const preloadAuthForm = () => AuthForm.preload();
 export const MissionControlView = lazyNamed(() => import("@/components/session/MissionControlView"), m => m.MissionControlView);
 const SessionSearchDialog = lazyNamed(() => import("@/components/SessionSearchDialog"), m => m.SessionSearchDialog);
+const GroupChatView = lazyNamed(() => import("@/components/groupchat/GroupChatView"), m => m.GroupChatView);
 
 function preloadShellRoute(route: ShellRoute) {
   if (route.view === "chat" && !route.landing) {
@@ -73,6 +74,8 @@ function preloadShellRoute(route: ShellRoute) {
     void MissionControlView.preload();
   } else if (route.view === "settings" || route.view === "apps" || route.view === "automations") {
     void SettingsView.preload();
+  } else if (route.view === "groupchat") {
+    void GroupChatView.preload();
   }
 }
 
@@ -214,6 +217,7 @@ function Shell({ draftStore, runtimeSurface, onModelNameChange, onLogout, onNati
       apps: t("settings.nav.apps", { defaultValue: "Apps" }),
       automations: t("settings.nav.automations", { defaultValue: "Automations" }),
       remote: t("remote.title"),
+      groupchat: t("groupchat.title"),
     }[view];
     document.title = title === null ? t("app.documentTitle.base") : t("app.documentTitle.chat", { title });
   }, [localActive, session, headerTitle, i18n.resolvedLanguage, t, view]);
@@ -361,6 +365,11 @@ function Shell({ draftStore, runtimeSurface, onModelNameChange, onLogout, onNati
             onDetachPane={actions.workbench.onDetachPane}
             onArchiveSession={(key, archive) => deletion.onArchiveMany([key], archive)}
             onOverviewIntent={() => void MissionControlView.preload()}
+            onOpenGroupChat={() => {
+              if (view === "groupchat") onBackToChat();
+              else nav.navigate({ view: "groupchat", activeKey, settingsSection, groupRoomId: null });
+            }}
+            onGroupChatIntent={() => void GroupChatView.preload()}
             onToggleTheme={toggle}
             onThreadActionsHostChange={setActionsHost}
             onGoalHostChange={setGoalHost}
@@ -422,6 +431,16 @@ function Shell({ draftStore, runtimeSurface, onModelNameChange, onLogout, onNati
                 {!nav.workspace && (
                   <div className="absolute inset-0 flex flex-col">
                     {view === "remote" ? <LazyRemoteConnectionsPage hostChromeInset={hostChromeInset} onBackToChat={onBackToChat} />
+                    : view === "groupchat" ? (
+                      <Suspense fallback={<StartupShell embedded />}>
+                        <GroupChatView
+                          roomId={nav.route.groupRoomId ?? null}
+                          onOpenRoom={groupRoomId => nav.navigate(
+                            { view: "groupchat", activeKey, settingsSection, groupRoomId },
+                          )}
+                        />
+                      </Suspense>
+                    )
                     : <Suspense fallback={<StartupShell embedded />}>
                       <SettingsView
                         {...nav.settings}

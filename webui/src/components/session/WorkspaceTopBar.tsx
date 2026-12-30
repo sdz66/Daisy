@@ -163,6 +163,8 @@ export interface WorkspaceTopBarProps {
   onOpenShortcuts?: () => void;
   onTogglePin?: (key: string) => void;
   onOpenApps: () => void;
+  onOpenGroupChat?: () => void;
+  onGroupChatIntent?: () => void;
   onOpenSkills?: () => void;
   onOpenChannels?: () => void;
   onOpenAutomations: () => void;
@@ -411,7 +413,7 @@ export function WorkspaceTopBar(props: WorkspaceTopBarProps) {
     </BreadcrumbMenu>
   );
 
-  const hasGlobalMenuSurface = view === "settings" || view === "apps" || view === "automations";
+  const hasGlobalMenuSurface = view === "settings" || view === "apps" || view === "automations" || view === "groupchat";
   const hasSurfaceBreadcrumb = hasGlobalMenuSurface || view === "remote";
   const currentSurface = view === "apps" && (activeSettingsSection === "skills" || activeSettingsSection === "channels")
     ? activeSettingsSection : hasSurfaceBreadcrumb ? view : null;
@@ -422,6 +424,7 @@ export function WorkspaceTopBar(props: WorkspaceTopBarProps) {
     skills: { label: t("settings.nav.skills"), onSelect: props.onOpenSkills ?? props.onOpenApps, Icon: SkillsIcon },
     channels: { label: t("settings.nav.channels"), onSelect: props.onOpenChannels ?? props.onOpenApps, Icon: MessageCircleMore },
     automations: { label: t("sidebar.automations"), onSelect: props.onOpenAutomations, Icon: AutomationsIcon },
+    groupchat: { label: t("sidebar.groupchat"), onSelect: props.onOpenGroupChat, Icon: MessageCircleMore },
     remote: { label: t("remote.title"), onSelect: view === "remote" ? undefined : hostPicker?.manage },
     settings: { label: t("sidebar.settings"), onSelect: props.onOpenSettings, Icon: SettingsIcon },
   };
@@ -653,6 +656,7 @@ export function WorkspaceTopBar(props: WorkspaceTopBarProps) {
                 {surfaceItem("skills")}
                 {surfaceItem("channels")}
                 {surfaceItem("automations")}
+                {props.onOpenGroupChat && surfaceItem("groupchat")}
                 {(hostPicker || view === "remote") && surfaceItem("remote")}
                 {surfaceItem("settings")}
               </>}
@@ -846,6 +850,7 @@ export function WorkspaceTopBar(props: WorkspaceTopBarProps) {
                 {surfaceItem("apps", "global")}
                 {surfaceItem("skills", "global")}
                 {surfaceItem("automations", "global")}
+                {props.onOpenGroupChat && surfaceItem("groupchat", "global")}
                 <DropdownMenuSeparator />
                 {!mobile && shortcutsItem}
                 {surfaceItem("settings", "global")}

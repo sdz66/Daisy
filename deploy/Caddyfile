@@ -1,0 +1,12 @@
+{$DAISY_DOMAIN} {
+	encode gzip
+	handle_path /gc-api/* {
+		reverse_proxy daisy-gateway:8766
+	}
+	handle /api/* {
+		reverse_proxy daisy-gateway:8766
+	}
+	handle {
+		reverse_proxy daisy-gateway:8765
+	}
+}

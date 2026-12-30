@@ -4,7 +4,7 @@ export const RESTART_STARTED_KEY = "daisy-webui.restartStartedAt";
 export const RESTART_ROUTE_KEY = "daisy-webui.restartRoute";
 const RESTART_ROUTE_TTL_MS = 5 * 60 * 1000;
 
-export type ShellView = "overview" | "chat" | "settings" | "apps" | "automations" | "remote";
+export type ShellView = "overview" | "chat" | "settings" | "apps" | "automations" | "remote" | "groupchat";
 export type ShellRoute = {
   view: ShellView;
   activeKey: string | null;
@@ -12,6 +12,8 @@ export type ShellRoute = {
   settingsFocus?: SettingsFocusTarget;
   temporary?: boolean;
   landing?: boolean;
+  /** Open groupchat room id (view === "groupchat"); null shows the room list. */
+  groupRoomId?: number | null;
 };
 
 export function defaultShellRoute(): ShellRoute {
@@ -28,7 +30,7 @@ export function shellViewForSettingsSection(section: SettingsSectionKey): ShellV
 }
 
 export function changesSettingsSurface(current: ShellRoute, next: ShellRoute): boolean {
-  return !["chat", "overview", "remote"].includes(current.view) &&
+  return !["chat", "overview", "remote", "groupchat"].includes(current.view) &&
     (current.view !== next.view || current.settingsSection !== next.settingsSection);
 }
 
@@ -78,6 +80,7 @@ export function readShellRoute(): ShellRoute {
     }
   }
 
+  const groupchat = path === "/groupchat" || path.startsWith("/groupchat/");
   const params = new URLSearchParams(query);
   const saved: unknown = window.history.state?.daisyReturnChat;
   const back = saved && typeof saved === "object" && "hash" in saved && saved.hash === window.location.hash ? saved : null;
@@ -87,6 +90,11 @@ export function readShellRoute(): ShellRoute {
   };
   const requested = params.get("section");
   const section = SETTINGS_SECTION_KEYS.find(key => key === requested) ?? "overview";
+  if (groupchat) {
+    const raw = path.slice("/groupchat".length).replace(/^\//, "");
+    const roomId = /^\d+$/.test(raw) ? Number(raw) : null;
+    return { ...origin, view: "groupchat", settingsSection: "overview", groupRoomId: roomId };
+  }
   switch (path) {
     case "/overview": return { ...overviewShellRoute(), ...origin };
     case "/remote": return { ...origin, view: "remote", settingsSection: "overview" };
@@ -105,7 +113,7 @@ export function readShellRoute(): ShellRoute {
   }
 }
 
-function shellRouteHash({ view, activeKey, temporary, settingsSection, settingsFocus }: ShellRoute): string {
+function shellRouteHash({ view, activeKey, temporary, settingsSection, settingsFocus, groupRoomId }: ShellRoute): string {
   if (view === "chat") {
     if (temporary && activeKey?.startsWith("websocket:")) {
       return `#/temporary/${encodeURIComponent(activeKey.slice("websocket:".length))}`;
@@ -113,6 +121,11 @@ function shellRouteHash({ view, activeKey, temporary, settingsSection, settingsF
     return activeKey ? `#/chat/${encodeURIComponent(activeKey)}` : "#/new";
   }
   const params = new URLSearchParams();
+  if (view === "groupchat") {
+    if (activeKey) params.set("chat", activeKey);
+    const base = groupRoomId ? `#/groupchat/${groupRoomId}` : "#/groupchat";
+    return params.toString() ? `${base}?${params}` : base;
+  }
   if ((view === "settings" && settingsSection !== "overview") || (view === "apps" && settingsSection !== "apps")) {
     params.set("section", settingsSection);
     if (view === "settings" && settingsFocus) params.set("focus", settingsFocus);
@@ -121,7 +134,7 @@ function shellRouteHash({ view, activeKey, temporary, settingsSection, settingsF
 }
 
 export function shellRouteKey(route: ShellRoute): string {
-  return `${shellRouteHash(route)}|${route.landing ? "1" : "0"}|${route.activeKey ?? ""}|${route.temporary ? "1" : "0"}|${route.settingsFocus ?? ""}`;
+  return `${shellRouteHash(route)}|${route.landing ? "1" : "0"}|${route.activeKey ?? ""}|${route.temporary ? "1" : "0"}|${route.settingsFocus ?? ""}|${route.groupRoomId ?? ""}`;
 }
 
 export function writeShellRoute(route: ShellRoute, replace = false): void {
