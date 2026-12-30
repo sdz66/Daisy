@@ -63,10 +63,14 @@ export function Avatar({ name, color, size = "md", daisy = false, userId, hasAva
   return (
     <span
       aria-hidden
-      className={cn("grid shrink-0 select-none place-items-center rounded-full font-semibold text-white", dims)}
+      title={name}
+      className={cn("grid shrink-0 select-none place-items-center overflow-hidden rounded-full text-white", dims)}
       style={{ backgroundColor: color || "var(--style-accent, #1A5FAF)" }}
     >
-      {(name.trim()[0] || "?").toUpperCase()}
+      <svg viewBox="0 0 24 24" className="h-[72%] w-[72%]" aria-hidden>
+        <circle cx="12" cy="9" r="4.2" fill="currentColor" />
+        <path d="M3.5 21c1.2-3.8 4.4-5.7 8.5-5.7s7.3 1.9 8.5 5.7Z" fill="currentColor" opacity="0.85" />
+      </svg>
     </span>
   );
 }

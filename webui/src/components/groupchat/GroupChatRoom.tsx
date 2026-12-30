@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MarkdownText } from "@/components/MarkdownText";
+import { GlassLayer } from "@/components/liquid-glass/glass-layer";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -672,7 +673,8 @@ export function GroupChatRoom({ room, me, onBack, onRoomsChanged, onLeft }: Room
               </button>
             </div>
           )}
-          <div className="thread-composer-surface flex items-end gap-1 rounded-[1.375rem] border border-border/70 bg-card px-2 py-1.5 shadow-sm focus-within:border-[var(--style-accent,#1A5FAF)]/60">
+          <div data-glass-host="" className="relative flex items-end gap-1 rounded-[1.375rem] px-2 py-1.5">
+            <GlassLayer surface="hybrid" look={{ amount: 0.2 }} swell={false} pull={false} />
             <input
               ref={fileInputRef}
               type="file"

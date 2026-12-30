@@ -38,13 +38,13 @@ export function MobileWelcome({ scope, onSuggestion }: MobileWelcomeProps) {
     <div data-testid="mobile-welcome" className="relative isolate flex w-full max-w-[22rem] flex-col items-center gap-5 px-1 text-center">
       <GlassStyles />
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-        <span className="absolute -left-6 top-8 h-36 w-36 rounded-full bg-[#8ED8F8]/55 dark:bg-[#1F6FC7]/35" />
-        <span className="absolute -right-8 top-28 h-48 w-48 rounded-full bg-[#FFE27C]/65 dark:bg-[#B58F1F]/30" />
-        <span className="absolute -bottom-4 left-6 h-32 w-32 rounded-full bg-[#57B3EE]/35 dark:bg-[#1A5FAF]/40" />
+        <span className="absolute -left-4 top-10 h-28 w-28 rounded-full bg-[#57B3EE]/70 dark:bg-[#1F6FC7]/50" />
+        <span className="absolute -right-6 top-32 h-36 w-36 rounded-full bg-[#F5C22F]/70 dark:bg-[#B58F1F]/45" />
+        <span className="absolute -bottom-2 left-10 h-24 w-24 rounded-full bg-[#2B82D4]/55 dark:bg-[#1A5FAF]/55" />
       </div>
 
       <div className="flex flex-col items-center gap-3">
-        <GlassCard className="flex h-16 w-16 items-center justify-center rounded-[1.25rem] border border-black/10 bg-white/60 text-foreground shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-white/10 dark:text-white">
+        <GlassCard surface="clear" className="flex h-16 w-16 items-center justify-center rounded-[1.25rem]">
           <img src="/brand/daisy_mark.svg" alt="" className="h-9 w-9 shrink-0 select-none object-contain" draggable={false} />
         </GlassCard>
         <div className="space-y-1">
@@ -59,8 +59,10 @@ export function MobileWelcome({ scope, onSuggestion }: MobileWelcomeProps) {
 
       {scope && (
         <GlassCard
+          surface="hybrid"
+          tintAmount="clear"
           data-testid="mobile-welcome-workspace"
-          className="w-full rounded-[1.375rem] border border-black/10 bg-white/55 px-4 py-3.5 text-left text-foreground shadow-[0_12px_32px_-20px_rgb(0_0_0/0.35)] backdrop-blur-md dark:border-white/15 dark:bg-white/10 dark:text-white"
+          className="w-full rounded-[1.375rem] px-4 py-3.5 text-left"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-ui-micro tracking-wide text-muted-foreground">
@@ -101,10 +103,10 @@ export function MobileWelcome({ scope, onSuggestion }: MobileWelcomeProps) {
             type="button"
             data-glass-host=""
             onClick={() => onSuggestion(label)}
-            className="flex min-h-12 w-full touch-target items-center gap-3 rounded-[1.125rem] border border-black/10 bg-white/60 px-4 py-3 text-left text-ui font-medium text-foreground shadow-sm backdrop-blur-md transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-white/15 dark:bg-white/10 dark:text-white [&_svg]:size-4 [&_svg]:shrink-0"
+            className="flex min-h-12 w-full touch-target items-center gap-3 rounded-[1.125rem] px-4 py-3 text-left text-ui font-medium text-foreground [&_svg]:size-4 [&_svg]:shrink-0"
           >
             <GlassLayer material="clear" surface="hybrid" pull={false} />
-            <Icon className="text-[var(--style-accent,#1A5FAF)] dark:text-[#57B3EE]" aria-hidden />
+            <Icon strokeWidth={1.9} className="text-[var(--style-accent,#1A5FAF)] dark:text-[#57B3EE]" aria-hidden />
             <span className="min-w-0 flex-1 truncate">{label}</span>
           </button>
         ))}

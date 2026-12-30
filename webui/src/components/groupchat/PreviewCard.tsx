@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MarkdownText } from "@/components/MarkdownText";
+import { GlassLayer } from "@/components/liquid-glass/glass-layer";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Download, ExternalLink, File as FileIcon, Maximize2 } from "@/icons";
 import { groupchatApi } from "@/lib/groupchat-api";
@@ -237,11 +238,10 @@ export function PreviewCard({ name, mime = "", size, loadBlob }: CardProps) {
   return (
     <div
       ref={rootRef}
-      className={cn(
-        "mt-1.5 w-full min-w-0 max-w-full overflow-hidden rounded-control border text-start",
-        "border-border/70 bg-card text-card-foreground",
-      )}
+      data-glass-host=""
+      className="relative mt-1.5 w-full min-w-0 max-w-full overflow-hidden rounded-control text-start text-card-foreground"
     >
+      <GlassLayer surface="hybrid" look={{ amount: 0.25 }} swell={false} pull={false} />
       <div className="flex items-center gap-2 px-2.5 py-1.5">
         <FileIcon className="h-4 w-4 shrink-0 opacity-80" />
         <span className="min-w-0 flex-1 truncate text-ui-label font-medium" title={name}>{name}</span>

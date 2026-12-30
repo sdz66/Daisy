@@ -25,7 +25,8 @@ import { useVisiblePanes } from "@/components/shell/useVisiblePanes";
 import { useWorkbenchActions } from "@/components/shell/useWorkbenchActions";
 import { LazyThreadShell as ThreadShell, preloadThreadShell, preloadThreadViewport } from "@/components/thread/lazy-thread-shell";
 import { Button } from "@/components/ui/button";
-import { MessageSquare, SettingsIcon, Sparkle, Wrench } from "@/icons";
+import { GlassLayer, GlassStyles } from "@/components/liquid-glass/glass-layer";
+import { NavGroupsIcon, NavPrivateIcon, NavSettingsIcon, NavToolsIcon } from "@/icons/nav";
 import { isCapabilitySection } from "@/components/settings/contracts";
 import { LoadingRing } from "@/components/ui/loading-ring";
 import { PersistentToast, ThreadToastViewport, ToastProvider } from "@/components/ui/toast";
@@ -542,40 +543,49 @@ function MobileBottomNav({ view, settingsSection, onPrivate, onGroups, onTools, 
   const toolsActive = view === "apps"
     || (view === "settings" && isCapabilitySection(settingsSection));
   const items = [
-    { id: "private", label: t("groupchat.navPrivate"), icon: <Sparkle className="h-5 w-5" />,
+    { id: "private", label: t("groupchat.navPrivate"), icon: <NavPrivateIcon className="h-7 w-7" />,
       active: view === "chat" || view === "overview", badge: 0, onClick: onPrivate },
-    { id: "groups", label: t("groupchat.navGroups"), icon: <MessageSquare className="h-5 w-5" />,
+    { id: "groups", label: t("groupchat.navGroups"), icon: <NavGroupsIcon className="h-7 w-7" />,
       active: view === "groupchat", badge: view === "groupchat" ? 0 : groupUnread, onClick: onGroups },
-    { id: "tools", label: t("groupchat.navTools"), icon: <Wrench className="h-5 w-5" />,
+    { id: "tools", label: t("groupchat.navTools"), icon: <NavToolsIcon className="h-7 w-7" />,
       active: toolsActive, badge: 0, onClick: onTools },
-    { id: "settings", label: t("groupchat.navSettings"), icon: <SettingsIcon className="h-5 w-5" />,
+    { id: "settings", label: t("groupchat.navSettings"), icon: <NavSettingsIcon className="h-7 w-7" />,
       active: (view === "settings" && !toolsActive) || view === "automations", badge: 0, onClick: onSettings },
   ];
   return (
+    <div className="shrink-0 px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5">
+    <GlassStyles />
     <nav
       aria-label={t("groupchat.title")}
-      className="flex shrink-0 items-stretch justify-around border-t border-border/60 bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+      data-glass-host=""
+      className="relative flex items-stretch justify-around rounded-full px-1.5 py-1"
     >
+      <GlassLayer surface="frosted" floating swell={false} pull={false} />
       {items.map(item => (
         <button
           key={item.id}
           type="button"
           aria-current={item.active ? "page" : undefined}
+          aria-label={item.label}
+          title={item.label}
           onClick={item.onClick}
           className={cn(
             "relative flex min-w-0 flex-1 flex-col items-center gap-0.5 px-2 py-1.5 text-ui-micro",
             item.active
-              ? "font-semibold text-[var(--style-accent,#1A5FAF)]"
-              : "text-muted-foreground hover:text-foreground",
+              ? "font-semibold text-[var(--style-accent,#1A5FAF)] dark:text-[#57B3EE]"
+              : "text-foreground/55 hover:text-foreground dark:text-white/55 dark:hover:text-white",
           )}
         >
-          <span className={cn(
-            "flex items-center justify-center rounded-full px-4 py-1 transition-colors motion-reduce:transition-none",
-            item.active && "bg-[hsl(var(--sidebar-selected))]",
-          )}>
+          <span
+            data-glass-host={item.active ? "" : undefined}
+            className={cn(
+              "relative flex items-center justify-center rounded-full px-4 py-1",
+              item.active && "bg-[var(--style-accent,#1A5FAF)]/15",
+            )}
+          >
+            {item.active && <GlassLayer material="tinted" surface="hybrid" swell={false} pull={false} />}
             {item.icon}
           </span>
-          <span className="truncate">{item.label}</span>
           {item.badge > 0 && (
             <span className="absolute end-[calc(50%-1.4rem)] top-1 grid h-4 min-w-4 place-items-center rounded-full bg-[var(--style-accent,#1A5FAF)] px-1 text-[0.625rem] font-semibold text-white">
               {item.badge > 99 ? "99+" : item.badge}
@@ -584,5 +594,6 @@ function MobileBottomNav({ view, settingsSection, onPrivate, onGroups, onTools, 
         </button>
       ))}
     </nav>
+    </div>
   );
 }

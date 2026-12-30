@@ -16,7 +16,7 @@ import {
   type Ref,
 } from "react";
 
-import { useLiquidGlass } from "@/lib/liquid-glass";
+import { GlassLayer } from "@/components/liquid-glass/glass-layer";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
@@ -197,7 +197,6 @@ export const ThreadComposer = memo(function ThreadComposer(props: ThreadComposer
       (surfaceRef as { current: HTMLDivElement | null }).current = node;
     }
   }, [surfaceRef]);
-  useLiquidGlass(composerSurfaceRef, { rim: "diagonal", refract: false });
   const [initialDraft] = useState(() => draftKey ? draftStore?.get(draftKey, persistDraft) : undefined);
   const [draft, setDraft] = useState<AnchoredDraft>(() => ({ value: initialDraft?.text ?? "", anchors: initialDraft?.anchors ?? [] }));
   const { value, anchors } = draft;
@@ -740,10 +739,11 @@ export const ThreadComposer = memo(function ThreadComposer(props: ThreadComposer
     >
       {menu}
       <div
+        data-glass-host=""
         ref={assignComposerSurfaceRef}
         style={paletteBeside ? { maxHeight, overflowY: "auto" } : undefined}
         className={cn(
-          "thread-composer-surface liquid-glass-surface group/composer relative mx-auto flex w-full flex-col overflow-visible",
+          "thread-composer-surface group/composer relative mx-auto flex w-full flex-col overflow-visible",
           paletteBeside && "col-start-1 row-start-1",
           isHero
             ? "max-w-[var(--composer-content-width,58rem)] rounded-prominent"
@@ -755,6 +755,7 @@ export const ThreadComposer = memo(function ThreadComposer(props: ThreadComposer
           isDragging && "ring-2 ring-primary/40 motion-reduce:ring-0 motion-reduce:border-primary",
         )}
       >
+        <GlassLayer surface="hybrid" look={{ amount: 0.2 }} swell={false} pull={false} />
         {queuedPrompt ? (
           <QueuedPromptPreview
             prompt={queuedPrompt}

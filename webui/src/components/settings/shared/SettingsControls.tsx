@@ -3,6 +3,7 @@ import { CircleAlert, RestartIcon, RotateCcw } from "@/icons";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
+import { GlassCard } from "@/components/liquid-glass/glass-card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { ValueField } from "@/components/ui/form-control";
 import { Input } from "@/components/ui/input";
@@ -134,7 +135,7 @@ export function SettingsSectionTitle({ children }: { children: ReactNode }) {
 }
 
 export function SettingsGroup({ children }: { children: ReactNode }) {
-  return <div className="settings-group overflow-hidden rounded-panel">{children}</div>;
+  return <GlassCard surface="hybrid" tintAmount="tinted" className="settings-group overflow-hidden rounded-panel">{children}</GlassCard>;
 }
 
 const RowFieldContext = createContext<{ titleId?: string; description?: string }>({});
