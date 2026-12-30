@@ -510,7 +510,7 @@ export function WorkspaceTopBar(props: WorkspaceTopBarProps) {
           {...(id === "newChat" && overviewIntent)} onClick={run}
           className={cn(
             "host-no-drag",
-            id === "newChat" ? "h-8 w-8" : "hidden h-7 w-7",
+            id === "newChat" ? "hidden h-8 w-8 md:inline-flex" : "hidden h-7 w-7",
             "rounded-full p-0 text-muted-foreground",
             "hover:bg-foreground/[0.06] hover:text-foreground dark:hover:bg-white/[0.09]",
             id === "newChat" ? "md:h-7 md:w-7" : "md:inline-flex",
@@ -527,7 +527,7 @@ export function WorkspaceTopBar(props: WorkspaceTopBarProps) {
   const shortcutsItem = props.onOpenShortcuts && menuAction(CircleHelp, t("shortcuts.title"), () => { pendingShortcuts.current = true; }, "shortcuts");
   const newChat = toolbarAction("newChat", "topbar-new-chat-button", ComposeIcon, t("sidebar.newChat"), showNewChatButton ? props.onNewChat : undefined);
   const search = toolbarAction("search", "topbar-search-button", SearchIcon, t("sidebar.searchAria"), props.onOpenSearch);
-  const showBackToChat = hasSurfaceBreadcrumb && Boolean(props.onBackToChat);
+  const showBackToChat = !mobile && hasSurfaceBreadcrumb && Boolean(props.onBackToChat);
   const leftCapsuleRef = useRef<HTMLDivElement>(null);
   const backCapsuleRef = useRef<HTMLButtonElement>(null);
   const detailCapsuleRef = useRef<HTMLDivElement>(null);
@@ -769,9 +769,9 @@ export function WorkspaceTopBar(props: WorkspaceTopBarProps) {
         <div
           ref={rightCapsuleRef}
           data-testid="topbar-right-capsule"
-          className="liquid-glass-capsule host-no-drag flex h-9 shrink-0 items-center gap-0.5 rounded-full px-1 max-md:min-w-9 max-md:justify-center max-md:gap-0 max-md:px-0.5"
+          className="liquid-glass-capsule host-no-drag flex h-9 shrink-0 items-center gap-0.5 rounded-full px-1 max-md:w-9 max-md:justify-center max-md:gap-0 max-md:px-0"
         >
-          <div className="flex h-7 shrink-0 items-center gap-0.5 [&:not(:has(button))]:hidden">
+          <div className="hidden h-7 shrink-0 items-center gap-0.5 md:flex [&:not(:has(button))]:hidden">
             {overlayTopBar && <div
               ref={setThreadActionsHost}
               data-testid="topbar-thread-actions"

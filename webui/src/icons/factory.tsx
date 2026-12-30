@@ -47,7 +47,7 @@ export function createIcon(
         aria-hidden={ariaLabel || role ? undefined : true}
         aria-label={ariaLabel}
         role={role}
-        className={className}
+        className={className ? `shrink-0 ${className}` : "shrink-0"}
         data-icon={name}
         data-product-icon={productName}
         {...props}

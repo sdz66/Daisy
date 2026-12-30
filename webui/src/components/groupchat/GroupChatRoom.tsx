@@ -384,7 +384,7 @@ export function GroupChatRoom({ room, me, onBack, onRoomsChanged, onLeft }: Room
       }}
     >
       <header className="flex shrink-0 items-center gap-2 border-b border-border/60 px-3 py-2.5 md:px-4">
-        <Button type="button" variant="ghost" size="icon" className="h-8 w-8 md:hidden"
+        <Button type="button" variant="ghost" size="icon" className="h-9 w-9 shrink-0 text-foreground/80 hover:text-foreground md:hidden"
           aria-label={t("groupchat.back")} onClick={onBack}>
           <ChevronLeft className="h-[1.125rem] w-[1.125rem]" />
         </Button>
@@ -392,11 +392,11 @@ export function GroupChatRoom({ room, me, onBack, onRoomsChanged, onLeft }: Room
           <h2 className="truncate text-ui-heading">{room.title}</h2>
           <p className="truncate text-ui-micro text-muted-foreground" role={connected ? undefined : "status"}>{connected ? subtitle : t("groupchat.connectionLost")}</p>
         </div>
-        <Button type="button" variant="ghost" size="icon" className="h-8 w-8"
+        <Button type="button" variant="ghost" size="icon" className="h-9 w-9 shrink-0 text-foreground/80 hover:text-foreground"
           aria-label={t("groupchat.searchMessages")} onClick={() => setSearchOpen(true)}>
           <SearchIcon className="h-4 w-4" />
         </Button>
-        <Button type="button" variant="ghost" size="icon" className="h-8 w-8"
+        <Button type="button" variant="ghost" size="icon" className="h-9 w-9 shrink-0 text-foreground/80 hover:text-foreground"
           aria-label={t("groupchat.groupSettings")} onClick={() => setSettingsOpen(true)}>
           <MoreHorizontal className="h-[1.125rem] w-[1.125rem]" />
         </Button>

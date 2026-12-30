@@ -28,6 +28,12 @@
 @import "./styles/custom-background.css";
 @import "./styles/theme-styles.css";
 
+@layer base {
+  /* Icon glyphs must never be flex-squeezed to zero width inside
+     crowded capsules/toolbars (blank-icon bug). */
+  button > svg, a > svg, [role="button"] > svg { flex: none; }
+}
+
 @font-face {
   font-family: "Open Sans";
   src: url("./assets/fonts/open-sans-variable-cyrillic-ext.woff2") format("woff2");

@@ -30,6 +30,19 @@ export function GroupChatView({ roomId, onOpenRoom }: {
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [filter, setFilter] = useState("");
   const refreshTimer = useRef<number | null>(null);
+  const openedFromList = useRef(false);
+  const prevRoomId = useRef<number | null>(roomId);
+  useEffect(() => {
+    if (prevRoomId.current === null && roomId !== null) openedFromList.current = true;
+    if (roomId === null) openedFromList.current = false;
+    prevRoomId.current = roomId;
+  }, [roomId]);
+  const backFromRoom = useCallback(() => {
+    // Came from the room list: real history back, so browser back and
+    // the in-app back agree instead of looping list <-> room.
+    if (openedFromList.current) window.history.back();
+    else onOpenRoom(null);
+  }, [onOpenRoom]);
 
   const refreshRooms = useCallback(() => {
     if (refreshTimer.current) window.clearTimeout(refreshTimer.current);
@@ -201,7 +214,7 @@ export function GroupChatView({ roomId, onOpenRoom }: {
             key={activeRoom.id}
             room={activeRoom}
             me={me}
-            onBack={() => onOpenRoom(null)}
+            onBack={backFromRoom}
             onRoomsChanged={refreshRooms}
             onLeft={() => {
               refreshRooms();

@@ -233,9 +233,13 @@ function SettingsNavigation(props: SettingsSidebarProps & { mobile: boolean }) {
         ? "grid-cols-[4.75rem_minmax(0,1fr)_4.75rem] [@media(pointer:coarse)]:grid-cols-[5.75rem_minmax(0,1fr)_5.75rem]"
         : "grid-cols-[2.25rem_minmax(0,1fr)_2.25rem] [@media(pointer:coarse)]:grid-cols-[2.75rem_minmax(0,1fr)_2.75rem]")}
       >
-        {props.hideBackButton ? <span aria-hidden /> : (
-          <Button size="icon" type="button" variant="ghost" {...backProps}
-            className="h-9 w-9 rounded-xl p-0 text-sidebar-content" />
+        {props.hideBackButton && props.activeSection === "overview" ? <span aria-hidden /> : (
+          <Button size="icon" type="button" variant="ghost"
+            onClick={props.hideBackButton ? () => props.onSelectSection("overview") : props.onBackToChat}
+            aria-label={props.hideBackButton ? t("settings.nav.overview") : t("settings.backToChat")}
+            className="h-9 w-9 rounded-xl p-0 text-sidebar-content">
+            <ChevronLeft className="h-5 w-5" aria-hidden />
+          </Button>
         )}
         <DropdownMenu open={open} onOpenChange={setOpen} modal={false}>
           <DropdownMenuTrigger asChild>
