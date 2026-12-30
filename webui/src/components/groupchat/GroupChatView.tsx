@@ -3,19 +3,20 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { MessageSquare, Plus, SearchIcon, SettingsIcon, Sparkle, Wrench } from "@/icons";
+import { LogOut, Plus, SearchIcon } from "@/icons";
 import {
   groupchatApi, subscribeGroupchatEvents, GroupchatError,
   type GcRoom, type GcUser,
 } from "@/lib/groupchat-api";
 import { cn } from "@/lib/utils";
 import { GroupChatRoom } from "./GroupChatRoom";
-import { SettingsPage, ToolsPage } from "./ToolsSettings";
 import { Avatar, formatListTime, roomAvatar } from "./shared";
 import "./groupchat.css";
 
+// Pure groupchat surface: room list + room. Private chat, tools/skills and
+// settings are the original shell/settings pages, reached via the shell
+// bottom navigation (App.tsx) — not tabs inside here.
 type DialogKind = "create" | "join" | "dm" | null;
-type TabKind = "private" | "groups" | "tools" | "settings";
 
 export function GroupChatView({ roomId, onOpenRoom }: {
   roomId: number | null;
@@ -26,7 +27,7 @@ export function GroupChatView({ roomId, onOpenRoom }: {
   const [rooms, setRooms] = useState<GcRoom[]>([]);
   const [roomsError, setRoomsError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<DialogKind>(null);
-  const [tab, setTab] = useState<TabKind>("private");
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const [filter, setFilter] = useState("");
   const refreshTimer = useRef<number | null>(null);
 
@@ -79,68 +80,18 @@ export function GroupChatView({ roomId, onOpenRoom }: {
     );
   }
 
-  const privateRoom = rooms.find(room => room.kind === "private_agent") ?? null;
-  const groupRooms = rooms.filter(room => room.kind !== "private_agent");
-  const activeRoom = roomId !== null
-    ? groupRooms.find(room => room.id === roomId) ?? null : null;
-  const visibleRooms = groupRooms.filter(room =>
+  const activeRoom = roomId !== null ? rooms.find(room => room.id === roomId) ?? null : null;
+  const visibleRooms = rooms.filter(room =>
     !filter.trim() || room.title.toLowerCase().includes(filter.trim().toLowerCase()));
-  const groupUnread = groupRooms.reduce((sum, room) => sum + room.unread, 0);
 
   const openCreated = (id: number) => {
     setDialog(null);
     refreshRooms();
-    setTab("groups");
     onOpenRoom(id);
   };
 
-  const logout = () => {
-    void groupchatApi.logout().finally(() => {
-      setMe(null);
-      setRooms([]);
-      setTab("private");
-      onOpenRoom(null);
-    });
-  };
-
-  const navItems: { id: TabKind; label: string; icon: React.ReactNode; badge?: number }[] = [
-    { id: "private", label: t("groupchat.navPrivate"), icon: <Sparkle className="h-5 w-5" /> },
-    { id: "groups", label: t("groupchat.navGroups"), icon: <MessageSquare className="h-5 w-5" />, badge: groupUnread },
-    { id: "tools", label: t("groupchat.navTools"), icon: <Wrench className="h-5 w-5" /> },
-    { id: "settings", label: t("groupchat.navSettings"), icon: <SettingsIcon className="h-5 w-5" /> },
-  ];
-
   return (
-    <div className="gc-root flex min-h-0 w-full flex-col">
-      <div className="flex min-h-0 min-w-0 flex-1">
-      {tab === "private" && (
-        privateRoom ? (
-          <GroupChatRoom
-            key={privateRoom.id}
-            room={privateRoom}
-            me={me}
-            onBack={() => setTab("groups")}
-            onRoomsChanged={refreshRooms}
-            onLeft={refreshRooms}
-          />
-        ) : (
-          <div className="grid flex-1 place-items-center px-6 text-center">
-            <div className="flex flex-col items-center gap-3">
-              <img src="/brand/daisy_mark.svg" alt="" className="h-16 w-16 opacity-90" draggable={false} />
-              <p className="text-ui-body text-muted-foreground">{roomsError ?? "…"}</p>
-            </div>
-          </div>
-        )
-      )}
-      {tab === "tools" && <ToolsPage />}
-      {tab === "settings" && (
-        <SettingsPage
-          me={me}
-          onProfileChanged={user => { setMe(user); refreshRooms(); }}
-          onLogout={logout}
-        />
-      )}
-      {tab === "groups" && (<>
+    <div className="gc-root flex min-h-0 w-full">
       <aside
         className={cn(
           "min-h-0 w-full shrink-0 flex-col border-e border-border/60 bg-[hsl(var(--sidebar))] md:flex md:w-80",
@@ -154,6 +105,11 @@ export function GroupChatView({ roomId, onOpenRoom }: {
             <p className="truncate text-ui-heading">{t("groupchat.title")}</p>
             <p className="truncate text-ui-micro text-muted-foreground">{me.display_name} @{me.username}</p>
           </div>
+          <Button type="button" variant="ghost" size="icon" className="h-8 w-8"
+            aria-label={t("groupchat.logout")} title={t("groupchat.logout")}
+            onClick={() => setConfirmLogout(true)}>
+            <LogOut className="h-4 w-4" />
+          </Button>
         </div>
         <div className="flex shrink-0 gap-1.5 px-3 pb-2">
           <Button type="button" size="sm" variant="outline" className="flex-1" onClick={() => setDialog("create")}>
@@ -261,36 +217,6 @@ export function GroupChatView({ roomId, onOpenRoom }: {
           </div>
         )}
       </div>
-      </>)}
-      </div>
-
-      <nav
-        aria-label={t("groupchat.title")}
-        className="flex shrink-0 items-stretch justify-around border-t border-border/60 bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
-      >
-        {navItems.map(item => (
-          <button
-            key={item.id}
-            type="button"
-            aria-current={tab === item.id ? "page" : undefined}
-            onClick={() => setTab(item.id)}
-            className={cn(
-              "relative flex min-w-0 flex-1 flex-col items-center gap-0.5 px-2 py-2 text-ui-micro",
-              tab === item.id
-                ? "font-semibold text-[var(--style-accent,#1A5FAF)]"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {item.icon}
-            <span className="truncate">{item.label}</span>
-            {!!item.badge && item.badge > 0 && (
-              <span className="gc-unread-badge absolute end-[calc(50%-1.4rem)] top-1 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[0.625rem] font-semibold">
-                {item.badge > 99 ? "99+" : item.badge}
-              </span>
-            )}
-          </button>
-        ))}
-      </nav>
 
       {dialog === "create" && (
         <TextPromptDialog
@@ -318,6 +244,29 @@ export function GroupChatView({ roomId, onOpenRoom }: {
       )}
       {dialog === "dm" && (
         <DmDialog me={me} onClose={() => setDialog(null)} onOpen={openCreated} />
+      )}
+      {confirmLogout && (
+        <Dialog open onOpenChange={open => { if (!open) setConfirmLogout(false); }}>
+          <DialogContent className="max-w-sm">
+            <DialogTitle>{t("groupchat.logoutConfirm")}</DialogTitle>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="ghost" onClick={() => setConfirmLogout(false)}>
+                {t("groupchat.cancel")}
+              </Button>
+              <Button type="button" variant="destructive"
+                onClick={() => {
+                  setConfirmLogout(false);
+                  void groupchatApi.logout().finally(() => {
+                    setMe(null);
+                    setRooms([]);
+                    onOpenRoom(null);
+                  });
+                }}>
+                {t("groupchat.logout")}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   );

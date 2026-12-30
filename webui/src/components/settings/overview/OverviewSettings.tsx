@@ -6,7 +6,7 @@ import {
   WebSearchIcon,
   type IconComponent,
 } from "@/icons";
-import { useContext, useEffect, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { HostNavigationContext } from "@/components/remote/HostSwitcher";
@@ -21,6 +21,10 @@ import {
   SettingsSectionTitle,
 } from "@/components/settings/shared/SettingsControls";
 import { TokenUsageCard } from "@/components/settings/TokenUsageCard";
+import { Avatar } from "@/components/groupchat/shared";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { groupchatApi, GroupchatError, type GcUser } from "@/lib/groupchat-api";
 import { ProviderValueLogo } from "@/components/settings/shared/ProviderIcon";
 import { providerDisplayLabel } from "@/lib/provider-brand";
 import type { SettingsPayload } from "@/lib/types";
@@ -32,10 +36,12 @@ export { AppearanceSettingsView as AppearanceSettings } from "./AppearanceSettin
 export function OverviewSettings({
   settings,
   onSelectSection,
+  onOpenGroupChat,
   usageCard,
 }: {
   settings: SettingsPayload;
   onSelectSection: (section: SettingsSectionKey) => void;
+  onOpenGroupChat?: () => void;
   usageCard?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -111,7 +117,128 @@ export function OverviewSettings({
             transcription.provider, status(transcription.enabled))}
         </SettingsGroup>
       </section>
+
+      <GroupchatProfileSection onOpenGroupChat={onOpenGroupChat} />
     </div>
+  );
+}
+
+/**
+ * Groupchat account profile (avatar / display name), integrated as a section
+ * of the original settings overview — not a separate page. Uses the existing
+ * groupchat profile API; when no groupchat account is signed in on this
+ * device it points to the original groupchat page to sign in there.
+ */
+function GroupchatProfileSection({ onOpenGroupChat }: { onOpenGroupChat?: () => void }) {
+  const { t } = useTranslation();
+  const [me, setMe] = useState<GcUser | null | undefined>(undefined);
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    groupchatApi.me()
+      .then(user => { if (!cancelled) { setMe(user); setName(user?.display_name ?? ""); } })
+      .catch(() => { if (!cancelled) setMe(null); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const run = async (action: () => Promise<GcUser>) => {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const user = await action();
+      setMe(user);
+      setName(user.display_name);
+      setNotice(t("groupchat.saved"));
+    } catch (err) {
+      setError(err instanceof GroupchatError && err.message !== "network"
+        ? err.message : t("groupchat.loadFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section>
+      <SettingsSectionTitle>{t("groupchat.title")}</SettingsSectionTitle>
+      <SettingsGroup>
+        {me === undefined ? (
+          <div className="px-4 py-3.5 text-[13px] text-muted-foreground sm:px-5">…</div>
+        ) : me === null ? (
+          <div className="flex min-h-[68px] items-center gap-3 px-4 py-3.5 sm:px-5">
+            <span className="min-w-0 flex-1">
+              <span className="block text-[14px] font-medium leading-5 text-foreground">
+                {t("groupchat.login")}
+              </span>
+              <span className="block text-[13px] leading-5 text-muted-foreground">
+                {t("groupchat.loginSubtitle")}
+              </span>
+            </span>
+            {onOpenGroupChat && (
+              <Button type="button" size="sm" variant="outline" className="shrink-0"
+                onClick={onOpenGroupChat}>
+                {t("groupchat.navGroups")}
+              </Button>
+            )}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3 px-4 py-3.5 sm:px-5">
+            <div className="flex items-center gap-3">
+              <Avatar
+                name={me.display_name}
+                color={me.color}
+                size="lg"
+                userId={me.id}
+                hasAvatar={me.has_avatar}
+                avatarVersion={me.avatar_updated_at}
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[14px] font-medium leading-5 text-foreground">
+                  {me.display_name}
+                </span>
+                <span className="block truncate text-[13px] leading-5 text-muted-foreground">
+                  @{me.username}
+                </span>
+              </span>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={e => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) void run(() => groupchatApi.uploadAvatar(file));
+                }}
+              />
+              <Button type="button" size="sm" variant="outline" className="shrink-0"
+                disabled={busy} onClick={() => fileRef.current?.click()}>
+                {t("groupchat.changeAvatar")}
+              </Button>
+            </div>
+            <label className="flex select-text flex-col gap-1.5 text-[13px] text-muted-foreground">
+              {t("groupchat.displayName")}
+              <span className="flex gap-2">
+                <Input value={name} onChange={e => setName(e.target.value)} maxLength={40} />
+                <Button type="button" size="sm" className="shrink-0 self-center"
+                  disabled={busy || !name.trim() || name.trim() === me.display_name}
+                  onClick={() => void run(() => groupchatApi.updateProfile(name.trim()))}>
+                  {t("groupchat.confirm")}
+                </Button>
+              </span>
+            </label>
+            <p className="text-[13px] leading-5 text-muted-foreground">{t("groupchat.profileHint")}</p>
+            {notice && <p role="status" className="text-[13px] text-emerald-600">{notice}</p>}
+            {error && <p role="alert" className="text-[13px] text-destructive">{error}</p>}
+          </div>
+        )}
+      </SettingsGroup>
+    </section>
   );
 }
 

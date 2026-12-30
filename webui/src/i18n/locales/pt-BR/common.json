@@ -577,9 +577,6 @@
     "navSettings": "Configurações",
     "greeting": "Olá {{name}}, sou a daisy",
     "greetingHint": "Pergunte qualquer coisa ou peça para eu criar algo.",
-    "toolsSection": "Ferramentas",
-    "skillsSection": "Habilidades",
-    "currentModel": "Modelo atual",
     "changeAvatar": "Trocar avatar",
     "saved": "Salvo",
     "profileHint": "Aparece nas mensagens e membros do grupo."

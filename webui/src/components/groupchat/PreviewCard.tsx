@@ -75,7 +75,7 @@ interface CardProps {
   loadBlob: () => Promise<Blob>;
 }
 
-export function PreviewCard({ name, mime = "", size, own, loadBlob }: CardProps) {
+export function PreviewCard({ name, mime = "", size, loadBlob }: CardProps) {
   const { t } = useTranslation();
   const kind = previewKind(name, mime);
   const [state, setState] = useState<"idle" | "loading" | "ready" | "error">("idle");
@@ -173,6 +173,8 @@ export function PreviewCard({ name, mime = "", size, own, loadBlob }: CardProps)
     }
     switch (kind) {
       case "html":
+        // bg-white is the previewed document's own canvas (HTML/PDF assume a
+        // white page), not chrome styling; the card around it uses tokens.
         return (
           <iframe
             title={name}
@@ -227,7 +229,7 @@ export function PreviewCard({ name, mime = "", size, own, loadBlob }: CardProps)
       ref={rootRef}
       className={cn(
         "mt-1.5 w-full min-w-0 max-w-full overflow-hidden rounded-control border text-start",
-        own ? "border-white/30 bg-white/10" : "border-border/70 bg-card text-card-foreground",
+        "border-border/70 bg-card text-card-foreground",
       )}
     >
       <div className="flex items-center gap-2 px-2.5 py-1.5">
@@ -254,7 +256,7 @@ export function PreviewCard({ name, mime = "", size, own, loadBlob }: CardProps)
           <Download className="h-3.5 w-3.5" />
         </button>
       </div>
-      {needsBlob && <div className={own ? "" : "border-t border-border/50"}>{body(false)}</div>}
+      {needsBlob && <div className="border-t border-border/50">{body(false)}</div>}
       <Dialog open={expanded} onOpenChange={setExpanded}>
         <DialogContent className="max-h-[92dvh] w-[min(96vw,64rem)] max-w-none overflow-hidden p-3">
           <DialogTitle className="truncate pe-8 text-ui-heading">{name}</DialogTitle>

@@ -577,9 +577,6 @@
     "navSettings": "Inställningar",
     "greeting": "Hej {{name}}, jag är daisy",
     "greetingHint": "Fråga vad som helst, eller låt mig bygga något.",
-    "toolsSection": "Verktyg",
-    "skillsSection": "Färdigheter",
-    "currentModel": "Aktuell modell",
     "changeAvatar": "Byt avatar",
     "saved": "Sparat",
     "profileHint": "Visas i gruppmeddelanden och medlemslistan."

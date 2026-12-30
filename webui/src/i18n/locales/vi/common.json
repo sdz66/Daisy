@@ -577,9 +577,6 @@
     "navSettings": "Cài đặt",
     "greeting": "Chào {{name}}, mình là daisy",
     "greetingHint": "Hỏi mình bất cứ điều gì, hoặc để mình tạo thứ gì đó.",
-    "toolsSection": "Công cụ",
-    "skillsSection": "Kỹ năng",
-    "currentModel": "Mô hình hiện tại",
     "changeAvatar": "Đổi ảnh đại diện",
     "saved": "Đã lưu",
     "profileHint": "Hiển thị trong tin nhắn nhóm và danh sách thành viên."

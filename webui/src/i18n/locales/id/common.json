@@ -577,9 +577,6 @@
     "navSettings": "Pengaturan",
     "greeting": "Hai {{name}}, saya daisy",
     "greetingHint": "Tanya apa saja, atau minta saya membuat sesuatu.",
-    "toolsSection": "Alat",
-    "skillsSection": "Skill",
-    "currentModel": "Model saat ini",
     "changeAvatar": "Ganti avatar",
     "saved": "Tersimpan",
     "profileHint": "Tampil di pesan grup dan daftar anggota."

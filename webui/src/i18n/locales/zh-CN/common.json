@@ -577,9 +577,6 @@
     "navSettings": "设置",
     "greeting": "你好 {{name}}，我是 daisy",
     "greetingHint": "问我任何事，或让我帮你做点东西。",
-    "toolsSection": "工具",
-    "skillsSection": "技能",
-    "currentModel": "当前模型",
     "changeAvatar": "更换头像",
     "saved": "已保存",
     "profileHint": "会显示在群聊消息和成员列表里。"

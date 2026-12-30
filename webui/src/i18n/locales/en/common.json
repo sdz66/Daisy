@@ -577,9 +577,6 @@
     "navSettings": "Settings",
     "greeting": "Hi {{name}}, I'm daisy",
     "greetingHint": "Ask me anything, or let me build something for you.",
-    "toolsSection": "Tools",
-    "skillsSection": "Skills",
-    "currentModel": "Current model",
     "changeAvatar": "Change avatar",
     "saved": "Saved",
     "profileHint": "Shown in group messages and member lists."

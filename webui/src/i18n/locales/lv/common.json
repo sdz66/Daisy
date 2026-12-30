@@ -577,9 +577,6 @@
     "navSettings": "Iestatījumi",
     "greeting": "Sveiki {{name}}, es esmu daisy",
     "greetingHint": "Jautājiet jebko vai lieciet man kaut ko izveidot.",
-    "toolsSection": "Rīki",
-    "skillsSection": "Prasmes",
-    "currentModel": "Pašreizējais modelis",
     "changeAvatar": "Mainīt avataru",
     "saved": "Saglabāts",
     "profileHint": "Redzams grupas ziņās un dalībniekos."

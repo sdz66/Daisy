@@ -577,9 +577,6 @@
     "navSettings": "設定",
     "greeting": "こんにちは {{name}}、daisy です",
     "greetingHint": "何でも聞いてください。何か作ることもできます。",
-    "toolsSection": "ツール",
-    "skillsSection": "スキル",
-    "currentModel": "現在のモデル",
     "changeAvatar": "アバターを変更",
     "saved": "保存しました",
     "profileHint": "グループのメッセージとメンバーに表示されます。"

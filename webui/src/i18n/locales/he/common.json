@@ -577,9 +577,6 @@
     "navSettings": "הגדרות",
     "greeting": "שלום {{name}}, אני daisy",
     "greetingHint": "שאלו אותי כל דבר, או תנו לי ליצור משהו.",
-    "toolsSection": "כלים",
-    "skillsSection": "מיומנויות",
-    "currentModel": "מודל נוכחי",
     "changeAvatar": "החלף תמונה",
     "saved": "נשמר",
     "profileHint": "מוצג בהודעות וברשימת החברים."

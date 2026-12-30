@@ -25,6 +25,8 @@ import { useVisiblePanes } from "@/components/shell/useVisiblePanes";
 import { useWorkbenchActions } from "@/components/shell/useWorkbenchActions";
 import { LazyThreadShell as ThreadShell, preloadThreadShell, preloadThreadViewport } from "@/components/thread/lazy-thread-shell";
 import { Button } from "@/components/ui/button";
+import { MessageSquare, SettingsIcon, Sparkle, Wrench } from "@/icons";
+import { isCapabilitySection } from "@/components/settings/contracts";
 import { LoadingRing } from "@/components/ui/loading-ring";
 import { PersistentToast, ThreadToastViewport, ToastProvider } from "@/components/ui/toast";
 import { PaneWorkbench } from "@/components/workbench/PaneWorkbench";
@@ -454,6 +456,7 @@ function Shell({ draftStore, runtimeSurface, onModelNameChange, onLogout, onNati
                         mainNavigationExpanded={false}
                         onChangeTheme={setTheme}
                         onBackToChat={onBackToChat}
+                        onOpenGroupChat={() => nav.navigate({ view: "groupchat", activeKey, settingsSection, groupRoomId: null })}
                         onModelNameChange={onModelNameChange}
                         onSettingsChange={setSettingsSnapshot}
                         skills={skills}
@@ -475,10 +478,103 @@ function Shell({ draftStore, runtimeSurface, onModelNameChange, onLogout, onNati
               </div>}
             </main>
           </div>
+          {nav.mobile && localVisible && (
+            <MobileBottomNav
+              view={view}
+              settingsSection={settingsSection}
+              onPrivate={onBackToChat}
+              onGroups={() => {
+                if (view !== "groupchat") {
+                  nav.navigate({ view: "groupchat", activeKey, settingsSection, groupRoomId: null });
+                }
+              }}
+              onTools={() => openSettings("capabilities")}
+              onSettings={() => openSettings("overview")}
+            />
+          )}
           {rename.tabDialog}
           {rename.projectDialog}
         </div>
       </ChannelPairingProvider>
     </ThemeProvider>
+  );
+}
+
+/**
+ * Mobile four-entry navigation. This is only an entry integration layer:
+ * each entry routes to an original page — private chat is the original
+ * chat/overview workspace, groups is the groupchat room list, tools/skills
+ * is the original settings capabilities section (skills reachable from
+ * there), and settings is the original settings overview. No page of its
+ * own lives here. Desktop keeps the original WorkspaceTopBar only.
+ */
+function MobileBottomNav({ view, settingsSection, onPrivate, onGroups, onTools, onSettings }: {
+  view: ShellRoute["view"];
+  settingsSection: ShellRoute["settingsSection"];
+  onPrivate: () => void;
+  onGroups: () => void;
+  onTools: () => void;
+  onSettings: () => void;
+}) {
+  const { t } = useTranslation();
+  const [groupUnread, setGroupUnread] = useState(0);
+
+  // Lightweight unread badge from the groupchat API; only when a groupchat
+  // account is signed in on this device.
+  useEffect(() => {
+    let cancelled = false;
+    const refresh = () => {
+      void import("@/lib/groupchat-api").then(({ groupchatApi, getGroupchatToken }) => {
+        if (!getGroupchatToken()) return;
+        return groupchatApi.rooms().then(rooms => {
+          if (!cancelled) setGroupUnread(rooms.reduce((sum, room) => sum + room.unread, 0));
+        });
+      }).catch(() => { /* badge is best-effort */ });
+    };
+    refresh();
+    const interval = window.setInterval(refresh, 60_000);
+    return () => { cancelled = true; window.clearInterval(interval); };
+  }, [view]);
+
+  const toolsActive = view === "apps"
+    || (view === "settings" && isCapabilitySection(settingsSection));
+  const items = [
+    { id: "private", label: t("groupchat.navPrivate"), icon: <Sparkle className="h-5 w-5" />,
+      active: view === "chat" || view === "overview", badge: 0, onClick: onPrivate },
+    { id: "groups", label: t("groupchat.navGroups"), icon: <MessageSquare className="h-5 w-5" />,
+      active: view === "groupchat", badge: view === "groupchat" ? 0 : groupUnread, onClick: onGroups },
+    { id: "tools", label: t("groupchat.navTools"), icon: <Wrench className="h-5 w-5" />,
+      active: toolsActive, badge: 0, onClick: onTools },
+    { id: "settings", label: t("groupchat.navSettings"), icon: <SettingsIcon className="h-5 w-5" />,
+      active: (view === "settings" && !toolsActive) || view === "automations", badge: 0, onClick: onSettings },
+  ];
+  return (
+    <nav
+      aria-label={t("groupchat.title")}
+      className="flex shrink-0 items-stretch justify-around border-t border-border/60 bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+    >
+      {items.map(item => (
+        <button
+          key={item.id}
+          type="button"
+          aria-current={item.active ? "page" : undefined}
+          onClick={item.onClick}
+          className={cn(
+            "relative flex min-w-0 flex-1 flex-col items-center gap-0.5 px-2 py-2 text-ui-micro",
+            item.active
+              ? "font-semibold text-[var(--style-accent,#1A5FAF)]"
+              : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {item.icon}
+          <span className="truncate">{item.label}</span>
+          {item.badge > 0 && (
+            <span className="absolute end-[calc(50%-1.4rem)] top-1 grid h-4 min-w-4 place-items-center rounded-full bg-[var(--style-accent,#1A5FAF)] px-1 text-[0.625rem] font-semibold text-white">
+              {item.badge > 99 ? "99+" : item.badge}
+            </span>
+          )}
+        </button>
+      ))}
+    </nav>
   );
 }

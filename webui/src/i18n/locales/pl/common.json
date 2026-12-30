@@ -577,9 +577,6 @@
     "navSettings": "Ustawienia",
     "greeting": "Cześć {{name}}, jestem daisy",
     "greetingHint": "Zapytaj o wszystko albo każ mi coś zbudować.",
-    "toolsSection": "Narzędzia",
-    "skillsSection": "Umiejętności",
-    "currentModel": "Bieżący model",
     "changeAvatar": "Zmień awatar",
     "saved": "Zapisano",
     "profileHint": "Widoczne w wiadomościach i na liście członków."
