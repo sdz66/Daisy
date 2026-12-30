@@ -6,6 +6,13 @@
 	handle /api/* {
 		reverse_proxy daisy-gateway:8766
 	}
+	handle /assets/* {
+		# Vite emits content-hashed filenames: cache hard, skip re-download.
+		header Cache-Control "public, max-age=31536000, immutable"
+		reverse_proxy daisy-gateway:8765 {
+			header_down -Cache-Control
+		}
+	}
 	handle {
 		reverse_proxy daisy-gateway:8765
 	}

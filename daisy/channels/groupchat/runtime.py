@@ -182,6 +182,9 @@ class GroupChatChannel(BaseChannel):
         self._runner: web.AppRunner | None = None
         self._site: web.TCPSite | None = None
         self._bound_port: int | None = None
+        # Uploads not yet shown to the agent, per room: (name, path, mime).
+        # Consumed on the next agent trigger so "看刚上传的图" works.
+        self._pending_uploads: dict[int, list[tuple[str, Path, str]]] = {}
 
     # -- config helpers -------------------------------------------------
     @property
@@ -346,7 +349,7 @@ class GroupChatChannel(BaseChannel):
             room_id, path.name, mime, blob,
             sender_id=AGENT_USER_ID, sender_name=AGENT_NAME,
         )
-        self._sync_upload_to_workspace(room_id, path.name, blob)
+        self._sync_upload_to_workspace(room_id, path.name, blob, track=False)
         self._broadcast_message(stored, exclude_user_id=AGENT_USER_ID)
 
     async def send_delta(
@@ -426,16 +429,34 @@ class GroupChatChannel(BaseChannel):
             exclude=exclude_user_id,
         )
 
-    def _sync_upload_to_workspace(self, room_id: int, name: str, blob: bytes) -> None:
+    def _sync_upload_to_workspace(
+        self, room_id: int, name: str, blob: bytes, mime: str = "",
+        *, track: bool = True,
+    ) -> Path | None:
         try:
             uploads = self.room_workspace(room_id) / "uploads"
             uploads.mkdir(parents=True, exist_ok=True)
-            (uploads / (Path(name).name[:120] or "file")).write_bytes(blob)
+            safe = Path(name).name[:120] or "file"
+            target = uploads / safe
+            if target.exists() and target.read_bytes() != blob:
+                stem, suffix = Path(safe).stem, Path(safe).suffix
+                for i in range(2, 100):
+                    candidate = uploads / f"{stem}-{i}{suffix}"
+                    if not candidate.exists():
+                        target = candidate
+                        break
+            target.write_bytes(blob)
+            if track:
+                pending = self._pending_uploads.setdefault(room_id, [])
+                pending.append((target.name, target, mime))
+                del pending[:-10]
+            return target
         except OSError:
             self.logger.exception(
                 "groupchat could not sync upload {} to room {} workspace",
                 name, room_id,
             )
+            return None
 
     # -- agent trigger (room -> agent) ------------------------------------
     async def _maybe_trigger_agent(
@@ -444,7 +465,7 @@ class GroupChatChannel(BaseChannel):
     ) -> bool:
         if room["kind"] != "private_agent" and not _AGENT_MENTION_RE.search(content):
             return False
-        clean = _AGENT_MENTION_RE.sub("", content).strip() or "你好"
+        clean = _AGENT_MENTION_RE.sub("", content).strip() or "（只 @ 了你，没说具体事）请简短介绍你能在群里帮什么忙，并问对方想做什么。"
         room_id = room["id"]
         workspace = self.room_workspace(room_id)
         label = "私聊" if room["kind"] == "private_agent" else "群聊"
@@ -453,7 +474,17 @@ class GroupChatChannel(BaseChannel):
             f"你的工作目录是 {workspace}（本房间专属 workspace）。"
             "需要创建、构建、运行、设计文件时都在该目录内操作，"
             "完成后简要说明做了什么、成品文件路径。"
+            f"做好的网页给用户可点击的 Markdown 链接：[打开预览](/gc-api/api/rooms/{room_id}/preview/<文件名>)，不要只给服务器路径。"
+            "回复先给结论、简洁自然，不要提 room 编号、工作目录路径等内部细节；"
+            "做不到或失败时用人话说明原因和下一步，不要贴报错原文。"
         )
+        pending = self._pending_uploads.pop(room_id, [])
+        media = [str(p) for _, p, mime in pending if mime.startswith("image/")]
+        if pending:
+            listing = "、".join(f"uploads/{name}" for name, _, _ in pending)
+            prompt += f"\n用户刚上传了文件：{listing}（在工作目录下，可直接读取）。"
+            if media:
+                prompt += "其中图片已随消息附上，可直接看图。"
         self._hub.publish_room(
             room_id, {"type": "typing", "room_id": room_id, "sender_name": AGENT_NAME}
         )
@@ -462,6 +493,7 @@ class GroupChatChannel(BaseChannel):
                 sender_id=str(user["id"]),
                 chat_id=f"room-{room_id}",
                 content=prompt,
+                media=media or None,
                 session_key=f"groupchat:room-{room_id}",
                 is_dm=room["kind"] != "group",
                 metadata={
@@ -512,6 +544,9 @@ class GroupChatChannel(BaseChannel):
         r.add_post(r"/api/messages/{message_id:\d+}/recall", self._message_recall)
         r.add_post(r"/api/messages/{message_id:\d+}/reactions", self._message_reactions)
         r.add_get(r"/api/rooms/{room_id:\d+}/search", self._search_messages)
+        r.add_get(
+            r"/api/rooms/{room_id:\d+}/preview/{path:.+}", self._preview_file
+        )
         return app
 
     @web.middleware
@@ -557,7 +592,7 @@ class GroupChatChannel(BaseChannel):
             raise
         except Exception:
             self.logger.exception("groupchat API error on {}", request.path)
-            return self._json(request, {"error": "internal error"}, status=500)
+            return self._json(request, {"error": "服务出了点问题，请稍后再试"}, status=500)
 
     def _json(
         self, request: web.Request, obj: Any, *, status: int = 200
@@ -569,13 +604,13 @@ class GroupChatChannel(BaseChannel):
     @staticmethod
     async def _read_json(request: web.Request) -> dict[str, Any]:
         if request.content_length and request.content_length > 1024 * 1024:
-            raise StoreError(413, "body too large")
+            raise StoreError(413, "内容太大了")
         try:
             data = await request.json()
         except Exception:
             if not request.content_length:
                 return {}
-            raise StoreError(400, "invalid json") from None
+            raise StoreError(400, "请求格式不对") from None
         return data if isinstance(data, dict) else {}
 
     def _request_token(self, request: web.Request) -> str | None:
@@ -597,7 +632,7 @@ class GroupChatChannel(BaseChannel):
     def _require_user(self, request: web.Request) -> dict[str, Any]:
         user = self._current_user(request)
         if user is None:
-            raise StoreError(401, "unauthorized")
+            raise StoreError(401, "登录已过期，请重新登录")
         return user
 
     def _session_response(
@@ -695,7 +730,7 @@ class GroupChatChannel(BaseChannel):
         try:
             other_id = int(data.get("user_id") or 0)
         except (TypeError, ValueError):
-            raise StoreError(404, "user not found") from None
+            raise StoreError(404, "找不到这个用户") from None
         room_id, created = await asyncio.to_thread(
             self.store.open_dm, user, other_id
         )
@@ -717,7 +752,7 @@ class GroupChatChannel(BaseChannel):
             before = int(request.query.get("before") or 0)
             after = int(request.query.get("after") or 0)
         except ValueError:
-            raise StoreError(400, "invalid before/after") from None
+            raise StoreError(400, "分页参数不对") from None
         messages = await asyncio.to_thread(
             self.store.list_messages, user, room_id, before=before, after=after
         )
@@ -732,7 +767,7 @@ class GroupChatChannel(BaseChannel):
             try:
                 reply_to_id = int(reply_to_id)
             except (TypeError, ValueError):
-                raise StoreError(400, "reply target not in room") from None
+                raise StoreError(400, "引用的消息不在这个聊天里") from None
         room, message, created = await asyncio.to_thread(
             self.store.post_message,
             user, room_id, str(data.get("content", "")),
@@ -761,7 +796,7 @@ class GroupChatChannel(BaseChannel):
         message = await asyncio.to_thread(
             self.store.upload_file, user, room_id, name, mime, blob
         )
-        self._sync_upload_to_workspace(room_id, name, blob)
+        self._sync_upload_to_workspace(room_id, name, blob, mime)
         self._broadcast_message(message, exclude_user_id=user["id"])
         return self._json(request, {"message": message}, status=201)
 
@@ -792,8 +827,11 @@ class GroupChatChannel(BaseChannel):
                         or "application/octet-stream"
                     )
                     return name, mime, b"".join(chunks)
-            raise StoreError(400, "no file part")
-        name = Path(request.query.get("name", "file")).name[:120] or "file"
+            raise StoreError(400, "没有收到文件")
+        name = Path(
+            request.query.get("name")
+            or request.headers.get("X-Filename", "file")
+        ).name[:120] or "file"
         mime = request.content_type or "application/octet-stream"
         blob = await request.read()
         return name, mime, blob
@@ -811,6 +849,24 @@ class GroupChatChannel(BaseChannel):
                     "inline; filename*=UTF-8''" + quote(result["name"])
                 ),
             },
+        )
+
+    async def _preview_file(self, request: web.Request) -> web.Response:
+        """Serve a room-workspace file (e.g. agent-built HTML) to members."""
+        user = self._require_user(request)
+        room_id = int(request.match_info["room_id"])
+        await asyncio.to_thread(self.store.require_member, user, room_id)
+        workspace = self.room_workspace(room_id).resolve()
+        target = (workspace / request.match_info["path"]).resolve()
+        if workspace not in target.parents or not target.is_file():
+            raise StoreError(404, "找不到这条内容")
+        if target.stat().st_size > self.config.max_file_bytes:
+            raise StoreError(413, "文件太大了")
+        mime = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+        return web.Response(
+            body=await asyncio.to_thread(target.read_bytes),
+            content_type=mime,
+            headers={**self._cors_headers(request), "Cache-Control": "no-store"},
         )
 
     # room action handlers

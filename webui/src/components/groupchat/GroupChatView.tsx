@@ -130,8 +130,8 @@ export function GroupChatView({ roomId, onOpenRoom }: {
             <Input
               value={filter}
               onChange={e => setFilter(e.target.value)}
-              placeholder={t("groupchat.rooms")}
-              aria-label={t("groupchat.rooms")}
+              placeholder={t("groupchat.searchRooms")}
+              aria-label={t("groupchat.searchRooms")}
               className="h-8 ps-8 text-ui-label"
             />
           </div>

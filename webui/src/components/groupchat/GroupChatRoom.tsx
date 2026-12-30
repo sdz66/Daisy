@@ -120,6 +120,7 @@ export function GroupChatRoom({ room, me, onBack, onRoomsChanged, onLeft }: Room
   const [replyTo, setReplyTo] = useState<GcMessage | null>(null);
   const [menuFor, setMenuFor] = useState<number | null>(null);
   const [typingNames, setTypingNames] = useState<string[]>([]);
+  const [toolHint, setToolHint] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -190,7 +191,11 @@ export function GroupChatRoom({ room, me, onBack, onRoomsChanged, onLeft }: Room
       });
     const controller = new AbortController();
     subscribeGroupchatEvents(`/api/rooms/${room.id}/events`, (event: GcEvent) => {
-      if (event.type === "message" && "message" in event) {
+      if (event.type === "tool_hint" || event.type === "file_edit") {
+        const hint = "content" in event && event.content ? String(event.content) : null;
+        if (hint) setToolHint(hint.slice(0, 120));
+      } else if (event.type === "message" && "message" in event) {
+        if ((event.message as GcMessage).sender_id === AGENT_USER_ID) setToolHint(null);
         upsertMessage(event.message as GcMessage);
         if (document.visibilityState === "visible") {
           void groupchatApi.markRead(room.id, (event.message as GcMessage).id).catch(() => {});
@@ -368,7 +373,7 @@ export function GroupChatRoom({ room, me, onBack, onRoomsChanged, onLeft }: Room
   const mentionCandidates = useMemo(() => {
     if (mentionQuery === null) return [];
     const people = room.members
-      .filter(m => m.id !== me.id && m.username.toLowerCase().startsWith(mentionQuery))
+      .filter(m => m.id !== me.id && (m.username.toLowerCase().startsWith(mentionQuery) || m.display_name.toLowerCase().includes(mentionQuery)))
       .map(m => ({ username: m.username, label: m.display_name }));
     if ("daisy".startsWith(mentionQuery)) people.unshift({ username: "daisy", label: "daisy" });
     return people.slice(0, 6);
@@ -465,6 +470,24 @@ export function GroupChatRoom({ room, me, onBack, onRoomsChanged, onLeft }: Room
           {loadError && (
             <div className="py-10 text-center">
               <p role="alert" className="text-ui-body text-destructive">{loadError}</p>
+            </div>
+          )}
+          {!loading && !loadError && messages.length === 0 && (
+            <div className="flex flex-col items-center gap-3 py-14 text-center">
+              <img src="/brand/daisy_mark.svg" alt="" className="h-14 w-14 opacity-90" draggable={false} />
+              <p className="text-ui-body text-muted-foreground">{t("groupchat.emptyRoom")}</p>
+              <div className="flex flex-wrap justify-center gap-2">
+                {[t("groupchat.suggestCapabilities"), t("groupchat.suggestWebpage")].map(text => (
+                  <button key={text} type="button"
+                    className="rounded-full border border-border/70 bg-card px-3.5 py-1.5 text-ui-label hover:bg-accent"
+                    onClick={() => {
+                      setDraft(room.kind === "group" ? `@daisy ${text}` : text);
+                      textareaRef.current?.focus();
+                    }}>
+                    {text}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
           {messages.map((message, index) => {
@@ -631,6 +654,9 @@ export function GroupChatRoom({ room, me, onBack, onRoomsChanged, onLeft }: Room
               {typingNames.includes("daisy") && typingNames.length === 1
                 ? t("groupchat.daisyTyping")
                 : t("groupchat.typing", { name: typingNames.join("、") })}
+              {toolHint && typingNames.includes("daisy") && (
+                <span className="min-w-0 truncate opacity-80">· {toolHint}</span>
+              )}
               <span aria-hidden className="flex gap-0.5">
                 <span className="gc-typing-dot h-1 w-1 rounded-full bg-current" />
                 <span className="gc-typing-dot h-1 w-1 rounded-full bg-current" />
@@ -874,7 +900,9 @@ function RoomSettingsDialog({ room, me, onClose, onChanged, onLeft, setNotice }:
                 <code className="min-w-0 flex-1 truncate rounded-control bg-foreground/[0.06] px-3 py-2 text-ui-body">{inviteCode}</code>
                 <Button type="button" size="sm" variant="outline"
                   onClick={() => {
-                    void navigator.clipboard?.writeText(inviteCode).then(() => setNotice(t("groupchat.inviteCopied")));
+                    void navigator.clipboard?.writeText(
+                      `${window.location.origin}/#/groupchat 邀请码：${inviteCode}（7 天内有效）`,
+                    ).then(() => setNotice(t("groupchat.inviteCopied")));
                   }}>
                   <Copy className="me-1.5 h-3.5 w-3.5" />{t("groupchat.copy")}
                 </Button>

@@ -325,3 +325,42 @@ def test_manifest_and_config_defaults() -> None:
     assert config.port == 8766 and config.streaming is True
     assert GroupChatChannel.default_config()["port"] == 8766
     assert GroupChatChannel.name == "groupchat"
+
+
+@pytest.mark.asyncio
+async def test_upload_then_mention_attaches_media(tmp_path: Path) -> None:
+    """QA regression: uploaded image must reach the agent on next @daisy."""
+    bus = MessageBus()
+    channel = _make_channel(tmp_path, bus)
+    await channel.start()
+    base = f"http://127.0.0.1:{channel.bound_port}"
+    try:
+        async with ClientSession() as session:
+            alice = await _register(session, base, "alice")
+            async with session.post(
+                f"{base}/api/rooms", json={"title": "g"},
+                headers=_auth(alice["token"]),
+            ) as resp:
+                room_id = (await resp.json())["room_id"]
+            # Raw upload honours X-Filename (was saved as plain "file").
+            async with session.post(
+                f"{base}/api/rooms/{room_id}/files", data=b"\x89PNG",
+                headers={
+                    **_auth(alice["token"]),
+                    "Content-Type": "image/png",
+                    "X-Filename": "red.png",
+                },
+            ) as resp:
+                assert resp.status == 201, await resp.text()
+                assert (await resp.json())["message"]["file"]["name"] == "red.png"
+            async with session.post(
+                f"{base}/api/rooms/{room_id}/messages",
+                json={"content": "@daisy 这是什么颜色"},
+                headers=_auth(alice["token"]),
+            ) as resp:
+                assert (await resp.json())["agent_triggered"] is True
+            inbound = await asyncio.wait_for(bus.consume_inbound(), timeout=5)
+            assert "uploads/red.png" in inbound.content
+            assert inbound.media and inbound.media[0].endswith("uploads/red.png")
+    finally:
+        await channel.stop()

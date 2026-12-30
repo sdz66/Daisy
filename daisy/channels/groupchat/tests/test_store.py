@@ -25,6 +25,11 @@ def test_register_login_and_private_agent_room(store: GroupChatStore) -> None:
 
     rooms = store.list_rooms(result["user"]["id"])
     assert [r["kind"] for r in rooms] == ["private_agent"]
+    # New users land on a welcome message, not an empty room.
+    welcome = store.list_messages(result["user"], rooms[0]["id"])
+    assert len(welcome) == 1
+    assert welcome[0]["sender_name"] == "daisy"
+    assert "悄悄话" in welcome[0]["content"]
 
     with pytest.raises(StoreError) as exc:
         store.login("alice", "wrong-password")

@@ -167,7 +167,7 @@ class GroupChatStore:
         Returns ``{"user": ..., "token": ...}``.
         """
         if not allow_register:
-            raise StoreError(403, "registration closed")
+            raise StoreError(403, "暂时不开放注册")
         username = str(username or "").strip().lower()
         display = str(display_name or "").strip() or username
         if not re.fullmatch(r"[a-z0-9_.-]{2,32}", username):
@@ -192,9 +192,16 @@ class GroupChatStore:
                 " VALUES('private_agent',?,?,?)",
                 (f"和 {AGENT_NAME} 悄悄话", user_id, _now()),
             )
+            private_room_id = int(cur.lastrowid)
             conn.execute(
                 "INSERT INTO members(room_id,user_id,role,joined_at) VALUES(?,?,'owner',?)",
-                (cur.lastrowid, user_id, _now()),
+                (private_room_id, user_id, _now()),
+            )
+            self._insert_message(
+                conn, private_room_id, AGENT_USER_ID, AGENT_NAME,
+                f"你好 {display}，我是 daisy 🐈。这里是只有你能看到的悄悄话，"
+                "直接发消息我就会回。查资料、写东西、做网页、处理文件、定提醒都可以找我；"
+                "想和朋友一起用，点左上角「建群」，再把邀请码发给他们，群里 @daisy 我才会干活。",
             )
             token = self._start_session(conn, user_id)
             user = conn.execute("SELECT * FROM users WHERE id=?", (user_id,)).fetchone()
@@ -231,7 +238,7 @@ class GroupChatStore:
     def _room_row(self, conn: sqlite3.Connection, room_id: int) -> sqlite3.Row:
         room = conn.execute("SELECT * FROM rooms WHERE id=?", (room_id,)).fetchone()
         if not room:
-            raise StoreError(404, "room not found")
+            raise StoreError(404, "这个聊天不存在或已被删除")
         return room
 
     def _require_member(
@@ -242,7 +249,7 @@ class GroupChatStore:
             "SELECT 1 FROM members WHERE room_id=? AND user_id=?", (room_id, user_id)
         ).fetchone()
         if not member:
-            raise StoreError(403, "forbidden")
+            raise StoreError(403, "你不在这个聊天里")
         return room
 
     def require_member(self, user: dict[str, Any], room_id: int) -> dict[str, Any]:
@@ -340,7 +347,7 @@ class GroupChatStore:
             welcome = self._insert_message(
                 conn, room_id, AGENT_USER_ID, AGENT_NAME,
                 f"群「{title}」建好了。在群里 @daisy 我才会干活；"
-                "点右上角生成邀请码拉人进来。",
+                "点右上角「…」里的邀请，把邀请码发给朋友就能拉人进来。",
             )
         return room_id, welcome
 
@@ -402,7 +409,7 @@ class GroupChatStore:
                 "SELECT * FROM users WHERE id=?", (other_id,)
             ).fetchone()
             if not other or other_id == user["id"]:
-                raise StoreError(404, "user not found")
+                raise StoreError(404, "找不到这个用户")
             row = conn.execute(
                 "SELECT r.id FROM rooms r WHERE r.kind='private_dm'"
                 " AND EXISTS(SELECT 1 FROM members WHERE room_id=r.id AND user_id=?)"
@@ -577,7 +584,7 @@ class GroupChatStore:
         """Returns (room, message, created). Idempotent on client_msg_id."""
         content = str(content or "").strip()[:8000]
         if not content:
-            raise StoreError(400, "empty")
+            raise StoreError(400, "内容不能为空")
         client_msg_id = (str(client_msg_id)[:64] or None) if client_msg_id else None
         with self._conn() as conn:
             room = self._require_member(conn, room_id, user["id"])
@@ -587,7 +594,7 @@ class GroupChatStore:
                     (int(reply_to_id), room_id),
                 ).fetchone()
                 if not ok:
-                    raise StoreError(400, "reply target not in room")
+                    raise StoreError(400, "引用的消息不在这个聊天里")
                 reply_to_id = int(reply_to_id)
             if client_msg_id:  # idempotent retry / optimistic-send echo
                 row = conn.execute(
@@ -686,14 +693,14 @@ class GroupChatStore:
                 "SELECT * FROM files WHERE id=?", (file_id,)
             ).fetchone()
             if not row:
-                raise StoreError(404, "not found")
+                raise StoreError(404, "找不到这条内容")
             self._require_member(conn, row["room_id"], user["id"])
             if row["message_id"]:
                 m = conn.execute(
                     "SELECT recalled FROM messages WHERE id=?", (row["message_id"],)
                 ).fetchone()
                 if m and m["recalled"]:
-                    raise StoreError(410, "file recalled")
+                    raise StoreError(410, "文件已被撤回")
             return {
                 "name": row["name"], "mime": row["mime"],
                 "blob": bytes(row["blob"]), "room_id": row["room_id"],
@@ -725,7 +732,7 @@ class GroupChatStore:
             (room_id, user_id),
         ).fetchone()[0]
         if room["kind"] != "group" or role != "owner":
-            raise StoreError(403, "only group owner")
+            raise StoreError(403, "只有群主能做这个操作")
         return room
 
     def set_announcement(
@@ -742,7 +749,7 @@ class GroupChatStore:
     def rename_room(self, user: dict[str, Any], room_id: int, title: str) -> str:
         title = str(title or "").strip()[:60]
         if not title:
-            raise StoreError(400, "empty title")
+            raise StoreError(400, "群名不能为空")
         with self._conn() as conn:
             self._require_owner(conn, room_id, user["id"])
             conn.execute("UPDATE rooms SET title=? WHERE id=?", (title, room_id))
@@ -752,13 +759,13 @@ class GroupChatStore:
         with self._conn() as conn:
             self._require_owner(conn, room_id, user["id"])
             if target_id == user["id"]:
-                raise StoreError(400, "cannot kick self")
+                raise StoreError(400, "不能把自己移出群聊")
             cur = conn.execute(
                 "DELETE FROM members WHERE room_id=? AND user_id=?",
                 (room_id, target_id),
             )
             if not cur.rowcount:
-                raise StoreError(404, "not a member")
+                raise StoreError(404, "对方不在这个群里")
 
     def transfer_owner(
         self, user: dict[str, Any], room_id: int, target_id: int
@@ -770,7 +777,7 @@ class GroupChatStore:
                 (room_id, target_id),
             ).fetchone()
             if not ok:
-                raise StoreError(404, "not a member")
+                raise StoreError(404, "对方不在这个群里")
             conn.execute(
                 "UPDATE members SET role='member' WHERE room_id=? AND user_id=?",
                 (room_id, user["id"]),
@@ -784,7 +791,7 @@ class GroupChatStore:
         with self._conn() as conn:
             room = self._require_member(conn, room_id, user["id"])
             if room["kind"] != "group":
-                raise StoreError(400, "only group can be left")
+                raise StoreError(400, "只有群聊可以退出")
             role = conn.execute(
                 "SELECT role FROM members WHERE room_id=? AND user_id=?",
                 (room_id, user["id"]),
@@ -814,11 +821,11 @@ class GroupChatStore:
                 "SELECT * FROM messages WHERE id=?", (message_id,)
             ).fetchone()
             if not row:
-                raise StoreError(404, "not found")
+                raise StoreError(404, "找不到这条内容")
             if row["sender_id"] != user["id"]:
-                raise StoreError(403, "only sender can recall")
+                raise StoreError(403, "只能撤回自己发的消息")
             if row["recalled"]:
-                raise StoreError(400, "already recalled")
+                raise StoreError(400, "这条消息已经撤回了")
             if _now() - row["created_at"] > RECALL_WINDOW_SECONDS:
                 raise StoreError(400, "超过 2 分钟不能撤回")
             conn.execute(
@@ -839,13 +846,13 @@ class GroupChatStore:
         """Returns (room_id, message)."""
         emoji = str(emoji or "").strip()[:8]
         if not emoji:
-            raise StoreError(400, "empty emoji")
+            raise StoreError(400, "请选择一个表情")
         with self._conn() as conn:
             row = conn.execute(
                 "SELECT * FROM messages WHERE id=?", (message_id,)
             ).fetchone()
             if not row:
-                raise StoreError(404, "not found")
+                raise StoreError(404, "找不到这条内容")
             self._require_member(conn, row["room_id"], user["id"])
             exists = conn.execute(
                 "SELECT 1 FROM reactions WHERE message_id=? AND user_id=? AND emoji=?",
