@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Compose draws everything; this only sets the window backdrop
+         before the first frame so launch does not flash white/black. -->
+    <style name="Theme.Daisy" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/daisy_blue</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="daisy_blue">#1A5FAF</color>
+    <color name="daisy_sky">#57B3EE</color>
+    <color name="daisy_yellow">#F5C22F</color>
+    <!-- sampled from daisy_icon_512.png corner so the adaptive
+         foreground blends into the background layer -->
+    <color name="ic_launcher_background">#175AA2</color>
+</resources>
