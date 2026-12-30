@@ -4,9 +4,9 @@ struct GcUser: Codable, Identifiable, Hashable {
     var id: Int
     var username: String
     var displayName: String
-    var color: String?
-    var hasAvatar: Bool?
-    var avatarUpdatedAt: Int?
+    var color: String? = nil
+    var hasAvatar: Bool? = nil
+    var avatarUpdatedAt: Int? = nil
     enum CodingKeys: String, CodingKey {
         case id, username, color
         case displayName = "display_name"
@@ -19,14 +19,16 @@ struct GcMember: Codable, Identifiable, Hashable {
     var id: Int
     var username: String
     var displayName: String
-    var color: String?
-    var role: String?
-    var online: Bool?
-    var hasAvatar: Bool?
+    var color: String? = nil
+    var role: String? = nil
+    var online: Bool? = nil
+    var hasAvatar: Bool? = nil
+    var lastReadMessageId: Int? = nil
     enum CodingKeys: String, CodingKey {
         case id, username, color, role, online
         case displayName = "display_name"
         case hasAvatar = "has_avatar"
+        case lastReadMessageId = "last_read_message_id"
     }
 }
 
@@ -34,18 +36,22 @@ struct GcRoom: Codable, Identifiable, Hashable {
     var id: Int
     var kind: String
     var title: String
-    var announcement: String?
+    var announcement: String? = nil
     var unread: Int
-    var mentioned: Bool?
-    var lastMsg: String?
-    var lastSender: String?
-    var lastAt: Double?
+    var mentioned: Bool? = nil
+    var lastMsg: String? = nil
+    var lastSender: String? = nil
+    var lastAt: Double? = nil
+    var myRole: String? = nil
+    var lastId: Int? = nil
     var members: [GcMember]
     enum CodingKeys: String, CodingKey {
         case id, kind, title, announcement, unread, mentioned, members
         case lastMsg = "last_msg"
         case lastSender = "last_sender"
         case lastAt = "last_at"
+        case myRole = "my_role"
+        case lastId = "last_id"
     }
     var isPrivateAgent: Bool { kind == "private_agent" }
 }
@@ -67,6 +73,12 @@ struct GcReply: Codable, Hashable {
     }
 }
 
+struct GcReaction: Codable, Hashable {
+    var emoji: String
+    var count: Int
+    var users: [Int]
+}
+
 struct GcMessage: Codable, Identifiable, Hashable {
     var id: Int
     var roomId: Int
@@ -75,16 +87,22 @@ struct GcMessage: Codable, Identifiable, Hashable {
     var kind: String
     var content: String
     var createdAt: Double
-    var file: GcFile?
-    var recalled: Bool?
-    var replyTo: GcReply?
+    var file: GcFile? = nil
+    var recalled: Bool? = nil
+    var replyTo: GcReply? = nil
+    var reactions: [GcReaction]? = nil
+    var mentions: [String]? = nil
+    var readBy: [Int]? = nil
+    var readCount: Int? = nil
     enum CodingKeys: String, CodingKey {
-        case id, kind, content, file, recalled
+        case id, kind, content, file, recalled, reactions, mentions
         case roomId = "room_id"
         case senderId = "sender_id"
         case senderName = "sender_name"
         case createdAt = "created_at"
         case replyTo = "reply_to"
+        case readBy = "read_by"
+        case readCount = "read_count"
     }
     /// Preview links the agent emits: [name](/gc-api/api/rooms/<id>/preview/<path>)
     var previewLinks: [(name: String, path: String)] {
@@ -107,7 +125,7 @@ struct GcMessage: Codable, Identifiable, Hashable {
 struct GcCapability: Codable, Identifiable, Hashable {
     var id: String
     var name: String
-    var description: String?
+    var description: String? = nil
     var enabled: Bool
 }
 
@@ -115,5 +133,5 @@ struct GcCapabilities: Codable {
     var tools: [GcCapability]
     var skills: [GcCapability]
     var model: String
-    var note: String?
+    var note: String? = nil
 }

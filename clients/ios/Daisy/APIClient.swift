@@ -53,6 +53,9 @@ final class APIClient {
     private struct SendResponse: Decodable { var message: GcMessage }
     private struct UserResponse: Decodable { var user: GcUser? }
     private struct RoomIdResponse: Decodable { var room_id: Int }
+    private struct UsersResponse: Decodable { var users: [GcUser] }
+    private struct InviteResponse: Decodable { var code: String; var expires_in_days: Int? }
+    struct OkResponse: Decodable { var ok: Bool? }
 
     func login(username: String, password: String) async throws -> GcUser {
         let data: AuthResponse = try await request("/api/login", method: "POST",
@@ -78,16 +81,71 @@ final class APIClient {
         let data: RoomsResponse = try await request("/api/rooms")
         return data.rooms
     }
-    func messages(roomId: Int, after: Int? = nil) async throws -> [GcMessage] {
+    func messages(roomId: Int, after: Int? = nil, before: Int? = nil) async throws -> [GcMessage] {
         var path = "/api/rooms/\(roomId)/messages"
         if let after { path += "?after=\(after)" }
+        if let before { path += "?before=\(before)" }
         let data: MessagesResponse = try await request(path)
         return data.messages
     }
-    func send(roomId: Int, content: String) async throws -> GcMessage {
-        let data: SendResponse = try await request("/api/rooms/\(roomId)/messages", method: "POST",
-            body: ["content": content, "client_msg_id": UUID().uuidString])
+    func send(roomId: Int, content: String, replyToId: Int? = nil) async throws -> GcMessage {
+        var body: [String: Any] = ["content": content, "client_msg_id": UUID().uuidString]
+        if let replyToId { body["reply_to_id"] = replyToId }
+        let data: SendResponse = try await request("/api/rooms/\(roomId)/messages", method: "POST", body: body)
         return data.message
+    }
+    func recall(messageId: Int) async throws -> GcMessage {
+        let data: SendResponse = try await request("/api/messages/\(messageId)/recall", method: "POST", body: [:])
+        return data.message
+    }
+    func react(messageId: Int, emoji: String) async throws -> GcMessage {
+        let data: SendResponse = try await request("/api/messages/\(messageId)/reactions", method: "POST",
+            body: ["emoji": emoji])
+        return data.message
+    }
+    func search(roomId: Int, query: String) async throws -> [GcMessage] {
+        let q = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? query
+        let data: MessagesResponse = try await request("/api/rooms/\(roomId)/search?q=\(q)")
+        return data.messages
+    }
+    func typing(roomId: Int) async {
+        _ = try? await request("/api/rooms/\(roomId)/typing", method: "POST", body: [:]) as OkResponse
+    }
+    func setAnnouncement(roomId: Int, text: String) async throws {
+        _ = try await request("/api/rooms/\(roomId)/announcement", method: "POST",
+            body: ["announcement": text]) as OkResponse
+    }
+    func rename(roomId: Int, title: String) async throws {
+        _ = try await request("/api/rooms/\(roomId)/rename", method: "POST", body: ["title": title]) as OkResponse
+    }
+    func kick(roomId: Int, userId: Int) async throws {
+        _ = try await request("/api/rooms/\(roomId)/kick", method: "POST", body: ["user_id": userId]) as OkResponse
+    }
+    func transfer(roomId: Int, userId: Int) async throws {
+        _ = try await request("/api/rooms/\(roomId)/transfer", method: "POST", body: ["user_id": userId]) as OkResponse
+    }
+    func leave(roomId: Int) async throws {
+        _ = try await request("/api/rooms/\(roomId)/leave", method: "POST", body: [:]) as OkResponse
+    }
+    func invite(roomId: Int) async throws -> (code: String, days: Int) {
+        let data: InviteResponse = try await request("/api/rooms/\(roomId)/invite", method: "POST", body: [:])
+        return (data.code, data.expires_in_days ?? 7)
+    }
+    func users() async throws -> [GcUser] {
+        let data: UsersResponse = try await request("/api/users")
+        return data.users
+    }
+    func openDm(userId: Int) async throws -> Int {
+        let data: RoomIdResponse = try await request("/api/dm", method: "POST", body: ["user_id": userId])
+        return data.room_id
+    }
+    func fileData(fileId: Int) async throws -> Data {
+        var req = URLRequest(url: baseURL.appendingPathComponent("gc-api/api/files/\(fileId)"))
+        if let token { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        let (data, response) = try await URLSession.shared.data(for: req)
+        let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(code) else { throw APIError.http(code, "文件加载失败") }
+        return data
     }
     func createRoom(title: String) async throws -> Int {
         let data: RoomIdResponse = try await request("/api/rooms", method: "POST", body: ["title": title])
@@ -97,8 +155,10 @@ final class APIClient {
         let data: RoomIdResponse = try await request("/api/rooms/join", method: "POST", body: ["code": code])
         return data.room_id
     }
-    func markRead(roomId: Int) async {
-        _ = try? await request("/api/rooms/\(roomId)/read", method: "POST", body: [:]) as UserResponse
+    func markRead(roomId: Int, messageId: Int? = nil) async {
+        var body: [String: Any] = [:]
+        if let messageId { body["message_id"] = messageId }
+        _ = try? await request("/api/rooms/\(roomId)/read", method: "POST", body: body) as OkResponse
     }
     func capabilities() async throws -> GcCapabilities {
         try await request("/api/capabilities")
