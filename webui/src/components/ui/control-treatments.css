@@ -85,6 +85,14 @@
     translate: 0 -0.5px;
   }
 
+  /* Tailwind emits content:var(--tw-content) for .icon-action::after
+     (from after:* utilities elsewhere), which becomes a static flex
+     item as wide as the button and shoves the glyph half a button
+     off-center. Only the pressed/open indicator below may draw it. */
+  .icon-action::after {
+    content: none;
+  }
+
   .icon-action:is([aria-pressed="true"], [data-state="open"], [aria-current="page"]) {
     color: hsl(var(--foreground));
   }
