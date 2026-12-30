@@ -1,0 +1,27 @@
+{
+  "setup": {
+    "fields": {
+      "host": {
+        "label": "호스트"
+      },
+      "port": {
+        "label": "포트"
+      },
+      "dbPath": {
+        "label": "데이터베이스 경로"
+      },
+      "workspaceRoot": {
+        "label": "작업 공간 루트"
+      },
+      "allowRegister": {
+        "label": "가입 허용"
+      },
+      "maxFileBytes": {
+        "label": "최대 파일 크기(바이트)"
+      },
+      "streaming": {
+        "label": "스트리밍 답변"
+      }
+    }
+  }
+}

@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 import pytest
-from aiohttp import ClientSession, FormData
+from aiohttp import ClientSession, CookieJar, FormData
 
 from daisy.bus.events import OutboundMessage
 from daisy.bus.outbound_events import ProgressEvent, StreamedResponseEvent
@@ -46,8 +46,8 @@ async def test_api_smoke_agent_trigger_and_send_back(tmp_path: Path) -> None:
     await channel.start()
     base = f"http://127.0.0.1:{channel.bound_port}"
     try:
-        async with ClientSession() as alice_s, ClientSession() as bob_s, \
-                ClientSession() as carol_s:
+        async with ClientSession(cookie_jar=CookieJar(unsafe=True)) as alice_s, ClientSession(cookie_jar=CookieJar(unsafe=True)) as bob_s, \
+                ClientSession(cookie_jar=CookieJar(unsafe=True)) as carol_s:
             async with alice_s.get(f"{base}/health") as resp:
                 assert resp.status == 200
                 assert (await resp.json()) == {"ok": True}
@@ -207,7 +207,7 @@ async def test_upload_multipart_raw_and_sse(tmp_path: Path) -> None:
     await channel.start()
     base = f"http://127.0.0.1:{channel.bound_port}"
     try:
-        async with ClientSession() as alice_s, ClientSession() as bob_s:
+        async with ClientSession(cookie_jar=CookieJar(unsafe=True)) as alice_s, ClientSession(cookie_jar=CookieJar(unsafe=True)) as bob_s:
             alice = await _register(alice_s, base, "alice")
             bob = await _register(bob_s, base, "bob")
             async with alice_s.post(
@@ -298,7 +298,7 @@ async def test_register_closed(tmp_path: Path) -> None:
     await channel.start()
     base = f"http://127.0.0.1:{channel.bound_port}"
     try:
-        async with ClientSession() as session:
+        async with ClientSession(cookie_jar=CookieJar(unsafe=True)) as session:
             async with session.post(
                 f"{base}/api/register",
                 json={"username": "alice", "password": "secret1"},
@@ -335,7 +335,7 @@ async def test_upload_then_mention_attaches_media(tmp_path: Path) -> None:
     await channel.start()
     base = f"http://127.0.0.1:{channel.bound_port}"
     try:
-        async with ClientSession() as session:
+        async with ClientSession(cookie_jar=CookieJar(unsafe=True)) as session:
             alice = await _register(session, base, "alice")
             async with session.post(
                 f"{base}/api/rooms", json={"title": "g"},

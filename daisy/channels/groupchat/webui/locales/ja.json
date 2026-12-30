@@ -1,0 +1,27 @@
+{
+  "setup": {
+    "fields": {
+      "host": {
+        "label": "ホスト"
+      },
+      "port": {
+        "label": "ポート"
+      },
+      "dbPath": {
+        "label": "データベースパス"
+      },
+      "workspaceRoot": {
+        "label": "ワークスペースルート"
+      },
+      "allowRegister": {
+        "label": "登録を許可"
+      },
+      "maxFileBytes": {
+        "label": "最大ファイルサイズ（バイト）"
+      },
+      "streaming": {
+        "label": "ストリーミング返信"
+      }
+    }
+  }
+}

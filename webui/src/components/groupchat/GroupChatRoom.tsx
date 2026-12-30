@@ -628,7 +628,7 @@ export function GroupChatRoom({ room, me, onBack, onRoomsChanged, onLeft }: Room
                 ? t("groupchat.daisyTyping")
                 : t("groupchat.typing", { name: typingNames.join("、") })}
               {toolHint && typingNames.includes("daisy") && (
-                <span className="min-w-0 truncate opacity-80">· {toolHint}</span>
+                <span className="min-w-0 truncate opacity-80">{toolHint}</span>
               )}
               <span aria-hidden className="flex gap-0.5">
                 <span className="gc-typing-dot h-1 w-1 rounded-full bg-current" />

@@ -1,0 +1,27 @@
+{
+  "setup": {
+    "fields": {
+      "host": {
+        "label": "Máy chủ"
+      },
+      "port": {
+        "label": "Cổng"
+      },
+      "dbPath": {
+        "label": "Đường dẫn cơ sở dữ liệu"
+      },
+      "workspaceRoot": {
+        "label": "Thư mục gốc workspace"
+      },
+      "allowRegister": {
+        "label": "Cho phép đăng ký"
+      },
+      "maxFileBytes": {
+        "label": "Kích thước tệp tối đa (byte)"
+      },
+      "streaming": {
+        "label": "Trả lời streaming"
+      }
+    }
+  }
+}

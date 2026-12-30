@@ -1,0 +1,27 @@
+{
+  "setup": {
+    "fields": {
+      "host": {
+        "label": "מארח"
+      },
+      "port": {
+        "label": "יציאה"
+      },
+      "dbPath": {
+        "label": "נתיב מסד הנתונים"
+      },
+      "workspaceRoot": {
+        "label": "שורש סביבת העבודה"
+      },
+      "allowRegister": {
+        "label": "אפשר הרשמה"
+      },
+      "maxFileBytes": {
+        "label": "גודל קובץ מרבי (בתים)"
+      },
+      "streaming": {
+        "label": "תשובות בזרימה"
+      }
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "setup": {
+    "fields": {
+      "host": {
+        "label": "主机"
+      },
+      "port": {
+        "label": "端口"
+      },
+      "dbPath": {
+        "label": "数据库路径"
+      },
+      "workspaceRoot": {
+        "label": "工作区根目录"
+      },
+      "allowRegister": {
+        "label": "允许注册"
+      },
+      "maxFileBytes": {
+        "label": "文件大小上限（字节）"
+      },
+      "streaming": {
+        "label": "流式回复"
+      }
+    }
+  }
+}

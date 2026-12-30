@@ -1,0 +1,27 @@
+{
+  "setup": {
+    "fields": {
+      "host": {
+        "label": "Host"
+      },
+      "port": {
+        "label": "Port"
+      },
+      "dbPath": {
+        "label": "Database path"
+      },
+      "workspaceRoot": {
+        "label": "Workspace root"
+      },
+      "allowRegister": {
+        "label": "Allow registration"
+      },
+      "maxFileBytes": {
+        "label": "Max file size (bytes)"
+      },
+      "streaming": {
+        "label": "Streaming replies"
+      }
+    }
+  }
+}

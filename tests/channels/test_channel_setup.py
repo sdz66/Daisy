@@ -17,6 +17,7 @@ EXPECTED_CHANNELS = {
     "discord",
     "email",
     "feishu",
+    "groupchat",
     "linear",
     "matrix",
     "mattermost",
@@ -35,6 +36,7 @@ EXPECTED_CHANNELS = {
 
 INTERNAL_CHANNEL_FIELDS = {
     "feishu": {"instanceId", "identityKey"},
+    "groupchat": {"allowFrom"},
     "signal": {"allowFrom"},
     "weixin": {"token"},
     "whatsapp": {"databasePath", "lidMappings"},

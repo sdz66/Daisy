@@ -1,0 +1,27 @@
+{
+  "setup": {
+    "fields": {
+      "host": {
+        "label": "主機"
+      },
+      "port": {
+        "label": "連接埠"
+      },
+      "dbPath": {
+        "label": "資料庫路徑"
+      },
+      "workspaceRoot": {
+        "label": "工作區根目錄"
+      },
+      "allowRegister": {
+        "label": "允許註冊"
+      },
+      "maxFileBytes": {
+        "label": "檔案大小上限（位元組）"
+      },
+      "streaming": {
+        "label": "串流回覆"
+      }
+    }
+  }
+}

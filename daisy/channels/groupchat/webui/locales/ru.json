@@ -1,0 +1,27 @@
+{
+  "setup": {
+    "fields": {
+      "host": {
+        "label": "Хост"
+      },
+      "port": {
+        "label": "Порт"
+      },
+      "dbPath": {
+        "label": "Путь к базе данных"
+      },
+      "workspaceRoot": {
+        "label": "Корень рабочей области"
+      },
+      "allowRegister": {
+        "label": "Разрешить регистрацию"
+      },
+      "maxFileBytes": {
+        "label": "Макс. размер файла (байты)"
+      },
+      "streaming": {
+        "label": "Потоковые ответы"
+      }
+    }
+  }
+}

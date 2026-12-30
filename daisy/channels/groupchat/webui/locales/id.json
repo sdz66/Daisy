@@ -1,0 +1,27 @@
+{
+  "setup": {
+    "fields": {
+      "host": {
+        "label": "Host"
+      },
+      "port": {
+        "label": "Port"
+      },
+      "dbPath": {
+        "label": "Path basis data"
+      },
+      "workspaceRoot": {
+        "label": "Root workspace"
+      },
+      "allowRegister": {
+        "label": "Izinkan pendaftaran"
+      },
+      "maxFileBytes": {
+        "label": "Ukuran file maks. (byte)"
+      },
+      "streaming": {
+        "label": "Balasan streaming"
+      }
+    }
+  }
+}

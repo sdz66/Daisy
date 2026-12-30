@@ -1,0 +1,27 @@
+{
+  "setup": {
+    "fields": {
+      "host": {
+        "label": "Resursdators"
+      },
+      "port": {
+        "label": "Ports"
+      },
+      "dbPath": {
+        "label": "Datubāzes ceļš"
+      },
+      "workspaceRoot": {
+        "label": "Darbvietas sakne"
+      },
+      "allowRegister": {
+        "label": "Atļaut reģistrāciju"
+      },
+      "maxFileBytes": {
+        "label": "Maks. faila izmērs (baiti)"
+      },
+      "streaming": {
+        "label": "Straumēšanas atbildes"
+      }
+    }
+  }
+}

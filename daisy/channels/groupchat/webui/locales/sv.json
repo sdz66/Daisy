@@ -1,0 +1,27 @@
+{
+  "setup": {
+    "fields": {
+      "host": {
+        "label": "Värd"
+      },
+      "port": {
+        "label": "Port"
+      },
+      "dbPath": {
+        "label": "Databasväg"
+      },
+      "workspaceRoot": {
+        "label": "Arbetsytans rot"
+      },
+      "allowRegister": {
+        "label": "Tillåt registrering"
+      },
+      "maxFileBytes": {
+        "label": "Max filstorlek (byte)"
+      },
+      "streaming": {
+        "label": "Strömmande svar"
+      }
+    }
+  }
+}

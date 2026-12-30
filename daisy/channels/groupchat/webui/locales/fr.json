@@ -1,0 +1,27 @@
+{
+  "setup": {
+    "fields": {
+      "host": {
+        "label": "Hôte"
+      },
+      "port": {
+        "label": "Port"
+      },
+      "dbPath": {
+        "label": "Chemin de la base de données"
+      },
+      "workspaceRoot": {
+        "label": "Racine de l'espace de travail"
+      },
+      "allowRegister": {
+        "label": "Autoriser l'inscription"
+      },
+      "maxFileBytes": {
+        "label": "Taille max. de fichier (octets)"
+      },
+      "streaming": {
+        "label": "Réponses en streaming"
+      }
+    }
+  }
+}
