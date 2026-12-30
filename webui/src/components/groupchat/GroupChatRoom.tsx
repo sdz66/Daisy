@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
-  AttachIcon, ChevronLeft, Copy, Download, File as FileIcon, LogOut, MoreHorizontal,
+  AttachIcon, ChevronLeft, Copy, LogOut, MoreHorizontal,
   Quote, SearchIcon, Sparkle, Trash2, VoiceIcon, X,
 } from "@/icons";
 import {
@@ -13,7 +13,8 @@ import {
   type GcEvent, type GcMessage, type GcRoom, type GcUser,
 } from "@/lib/groupchat-api";
 import { cn } from "@/lib/utils";
-import { AGENT_USER_ID, Avatar, formatBytes, formatClock, formatDivider } from "./shared";
+import { MessagePreviews, PreviewCard, extractPreviews } from "./PreviewCard";
+import { AGENT_USER_ID, Avatar, formatClock, formatDivider } from "./shared";
 
 type LocalMessage = GcMessage & { pending?: boolean; failed?: boolean };
 const REACTION_EMOJIS = ["👍", "❤️", "😂", "🎉", "👀", "🙏"];
@@ -40,64 +41,15 @@ function MentionText({ content }: { content: string }) {
 
 function FileAttachment({ message, own }: { message: GcMessage; own: boolean }) {
   const file = message.file;
-  const [url, setUrl] = useState<string | null>(null);
-  const [error, setError] = useState(false);
-  const isImage = file?.mime.startsWith("image/");
-  const isAudio = file?.mime.startsWith("audio/");
-  useEffect(() => {
-    if (!file || (!isImage && !isAudio)) return;
-    let objectUrl: string | null = null;
-    let cancelled = false;
-    groupchatApi.fileBlob(file.id)
-      .then(blob => {
-        if (cancelled) return;
-        objectUrl = URL.createObjectURL(blob);
-        setUrl(objectUrl);
-      })
-      .catch(() => { if (!cancelled) setError(true); });
-    return () => {
-      cancelled = true;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, [file, isImage, isAudio]);
   if (!file) return null;
-  if (isImage && url && !error) {
-    return (
-      <button type="button" className="block" onClick={() => window.open(url, "_blank", "noopener")}>
-        <img src={url} alt={file.name} className="max-h-64 max-w-full rounded-control object-contain" />
-      </button>
-    );
-  }
-  if (isAudio && url && !error) {
-    return <audio controls src={url} className="h-10 max-w-full" preload="metadata" />;
-  }
-  const download = async () => {
-    try {
-      const blob = await groupchatApi.fileBlob(file.id);
-      const objectUrl = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = objectUrl;
-      a.download = file.name;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(objectUrl), 4000);
-    } catch { setError(true); }
-  };
   return (
-    <button
-      type="button"
-      onClick={() => void download()}
-      className={cn(
-        "flex max-w-full items-center gap-2.5 rounded-control px-2.5 py-2 text-start",
-        own ? "bg-white/15 hover:bg-white/25" : "bg-foreground/[0.05] hover:bg-foreground/[0.09]",
-      )}
-    >
-      <FileIcon className="h-5 w-5 shrink-0 opacity-80" />
-      <span className="min-w-0">
-        <span className="block truncate text-ui-label">{file.name}</span>
-        <span className="block text-ui-micro opacity-70">{formatBytes(file.size)}{error ? " !" : ""}</span>
-      </span>
-      <Download className="h-4 w-4 shrink-0 opacity-70" />
-    </button>
+    <PreviewCard
+      name={file.name}
+      mime={file.mime}
+      size={file.size}
+      own={own}
+      loadBlob={() => groupchatApi.fileBlob(file.id)}
+    />
   );
 }
 
@@ -480,7 +432,14 @@ export function GroupChatRoom({ room, me, onBack, onRoomsChanged, onLeft }: Room
           {!loading && !loadError && messages.length === 0 && (
             <div className="flex flex-col items-center gap-3 py-14 text-center">
               <img src="/brand/daisy_mark.svg" alt="" className="h-14 w-14 opacity-90" draggable={false} />
-              <p className="text-ui-body text-muted-foreground">{t("groupchat.emptyRoom")}</p>
+              <p className="text-title">
+                {room.kind === "private_agent"
+                  ? t("groupchat.greeting", { name: me.display_name })
+                  : t("groupchat.emptyRoom")}
+              </p>
+              {room.kind === "private_agent" && (
+                <p className="max-w-xs text-ui-label text-muted-foreground">{t("groupchat.greetingHint")}</p>
+              )}
               <div className="flex flex-wrap justify-center gap-2">
                 {[t("groupchat.suggestCapabilities"), t("groupchat.suggestWebpage")].map(text => (
                   <button key={text} type="button"
@@ -530,10 +489,10 @@ export function GroupChatRoom({ room, me, onBack, onRoomsChanged, onLeft }: Room
                 >
                   {!own && (
                     <div className="w-9 shrink-0">
-                      {!grouped && <Avatar name={message.sender_name} color={member?.color} daisy={daisy} />}
+                      {!grouped && <Avatar name={message.sender_name} color={member?.color} daisy={daisy} userId={member?.id} hasAvatar={member?.has_avatar} avatarVersion={member?.avatar_updated_at} />}
                     </div>
                   )}
-                  <div className={cn("flex min-w-0 max-w-[82%] flex-col sm:max-w-[72%]", own ? "items-end" : "items-start")}>
+                  <div className={cn("flex min-w-0 flex-col", (message.file || extractPreviews(message.content).length) ? "w-full max-w-[94%] sm:max-w-[80%]" : "max-w-[82%] sm:max-w-[72%]", own ? "items-end" : "items-start")}>
                     {!own && !grouped && (isGroup || daisy) && (
                       <p className="mb-0.5 px-1 text-ui-micro text-muted-foreground">
                         {message.sender_name}
@@ -542,7 +501,7 @@ export function GroupChatRoom({ room, me, onBack, onRoomsChanged, onLeft }: Room
                     )}
                     <div
                       className={cn(
-                        "relative rounded-[1.125rem] px-3.5 py-2 text-ui-body leading-relaxed",
+                        "relative max-w-full rounded-[1.125rem] px-3.5 py-2 text-ui-body leading-relaxed", (message.file || extractPreviews(message.content).length) && "w-full",
                         own ? "gc-bubble-own rounded-br-md"
                           : message.kind === "error" ? "gc-bubble-error rounded-bl-md"
                             : daisy ? "gc-bubble-daisy rounded-bl-md" : "gc-bubble-peer rounded-bl-md",
@@ -569,9 +528,15 @@ export function GroupChatRoom({ room, me, onBack, onRoomsChanged, onLeft }: Room
                           {message.kind !== "file" && <MentionText content={message.content} />}
                         </div>
                       ) : daisy ? (
-                        <MarkdownText className="!text-ui-body">{message.content}</MarkdownText>
+                        <>
+                          <MarkdownText className="!text-ui-body">{message.content}</MarkdownText>
+                          <MessagePreviews content={message.content} own={own} />
+                        </>
                       ) : (
-                        <MentionText content={message.content} />
+                        <>
+                          <MentionText content={message.content} />
+                          <MessagePreviews content={message.content} own={own} />
+                        </>
                       )}
                     </div>
                     {message.reactions.length > 0 && (
@@ -932,7 +897,7 @@ function RoomSettingsDialog({ room, me, onClose, onChanged, onLeft, setNotice }:
           {room.members.map(member => (
             <div key={member.id} className="flex items-center gap-2.5 rounded-control px-2 py-1.5 hover:bg-accent/60">
               <span className="relative">
-                <Avatar name={member.display_name} color={member.color} size="sm" />
+                <Avatar name={member.display_name} color={member.color} size="sm" userId={member.id} hasAvatar={member.has_avatar} avatarVersion={member.avatar_updated_at} />
                 <span aria-hidden className={cn(
                   "absolute -bottom-0.5 -end-0.5 h-2.5 w-2.5 rounded-full border-2 border-card",
                   member.online || member.id === me.id ? "bg-emerald-500" : "bg-muted-foreground/40",

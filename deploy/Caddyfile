@@ -3,7 +3,8 @@
 	handle_path /gc-api/* {
 		reverse_proxy daisy-gateway:8766
 	}
-	handle /api/* {
+	@gcapi path /api/register /api/login /api/logout /api/me /api/me/* /api/rooms /api/rooms/* /api/users /api/users/* /api/dm /api/events /api/capabilities
+	handle @gcapi {
 		reverse_proxy daisy-gateway:8766
 	}
 	handle /assets/* {

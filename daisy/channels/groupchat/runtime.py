@@ -474,7 +474,7 @@ class GroupChatChannel(BaseChannel):
             f"你的工作目录是 {workspace}（本房间专属 workspace）。"
             "需要创建、构建、运行、设计文件时都在该目录内操作，"
             "完成后简要说明做了什么、成品文件路径。"
-            f"做好的网页给用户可点击的 Markdown 链接：[打开预览](/gc-api/api/rooms/{room_id}/preview/<文件名>)，不要只给服务器路径。"
+            f"做好的成品（网页/文档/表格/图片/代码等）都要给 Markdown 预览链接：[文件名](/gc-api/api/rooms/{room_id}/preview/<文件名>)，前端会在聊天里直接可视化渲染，不要只给服务器路径或裸文件名。"
             "回复先给结论、简洁自然，不要提 room 编号、工作目录路径等内部细节；"
             "做不到或失败时用人话说明原因和下一步，不要贴报错原文。"
         )
@@ -522,6 +522,11 @@ class GroupChatChannel(BaseChannel):
         r.add_post("/api/login", self._login)
         r.add_post("/api/logout", self._logout)
         r.add_get("/api/me", self._me)
+        r.add_post("/api/me/profile", self._update_profile)
+        r.add_post("/api/me/avatar", self._upload_avatar)
+        r.add_get(r"/api/users/{user_id:\d+}/avatar", self._get_avatar)
+        r.add_get("/api/capabilities", self._capabilities)
+        r.add_post("/api/capabilities", self._set_capability)
         r.add_get("/api/rooms", self._list_rooms)
         r.add_post("/api/rooms", self._create_room)
         r.add_post("/api/rooms/join", self._join_room)
@@ -682,6 +687,124 @@ class GroupChatChannel(BaseChannel):
     async def _me(self, request: web.Request) -> web.Response:
         user = await asyncio.to_thread(self._current_user, request)
         return self._json(request, {"user": user})
+
+    async def _update_profile(self, request: web.Request) -> web.Response:
+        user = self._require_user(request)
+        data = await self._read_json(request)
+        updated = await asyncio.to_thread(
+            self.store.update_profile, user["id"], str(data.get("display_name", ""))
+        )
+        return self._json(request, {"user": updated})
+
+    async def _upload_avatar(self, request: web.Request) -> web.Response:
+        user = self._require_user(request)
+        if request.content_length and request.content_length > 3 * 1024 * 1024:
+            raise StoreError(413, "头像图片太大了（上限 2MB）")
+        blob = await request.read()
+        mime = request.headers.get("Content-Type", "").split(";")[0].strip()
+        updated = await asyncio.to_thread(self.store.set_avatar, user["id"], blob, mime)
+        return self._json(request, {"user": updated})
+
+    async def _get_avatar(self, request: web.Request) -> web.Response:
+        self._require_user(request)
+        result = await asyncio.to_thread(
+            self.store.get_avatar, int(request.match_info["user_id"])
+        )
+        if result is None:
+            raise StoreError(404, "还没有头像")
+        blob, mime = result
+        return web.Response(
+            body=blob, content_type=mime,
+            headers={**self._cors_headers(request), "Cache-Control": "private, max-age=300",
+                     "X-Content-Type-Options": "nosniff"},
+        )
+
+    # -- tools / skills configuration (real harness config) -------------
+    def _config_file(self) -> Path:
+        try:
+            from daisy.config.loader import get_config_path
+            return get_config_path()
+        except Exception:
+            return Path("~/.daisy/config.json").expanduser()
+
+    def _read_config(self) -> dict[str, Any]:
+        try:
+            return json.loads(self._config_file().read_text(encoding="utf-8"))
+        except Exception:
+            return {}
+
+    def _capabilities_payload(self) -> dict[str, Any]:
+        cfg = self._read_config()
+        tools_cfg = cfg.get("tools") or {}
+        def tool(key: str, name: str, desc: str, field: str = "enable") -> dict[str, Any]:
+            section = tools_cfg.get(key) or {}
+            return {"id": key, "name": name, "description": desc,
+                    "enabled": bool(section.get(field, True))}
+        tools = [
+            tool("web", "联网搜索与抓取", "web_search / web_fetch 查最新信息"),
+            tool("exec", "执行命令", "在沙箱里运行代码和命令"),
+            tool("file", "文件读写", "在工作区创建和修改文件"),
+            tool("cliApps", "CLI 应用", "调用已安装的命令行应用"),
+            tool("imageGeneration", "生成图片", "需要配置图片模型密钥", field="enabled"),
+        ]
+        disabled = set((cfg.get("agents", {}).get("defaults", {}) or {}).get("disabledSkills") or [])
+        skills = []
+        roots = [Path(__file__).resolve().parents[2] / "skills",
+                 Path("~/.daisy/workspace/skills").expanduser()]
+        seen: set[str] = set()
+        for root in roots:
+            if not root.is_dir():
+                continue
+            for skill_md in sorted(root.glob("*/SKILL.md")):
+                name = skill_md.parent.name
+                if name in seen:
+                    continue
+                seen.add(name)
+                desc = ""
+                try:
+                    for line in skill_md.read_text(encoding="utf-8", errors="ignore").splitlines()[:12]:
+                        if line.startswith("description:"):
+                            desc = line.split(":", 1)[1].strip().strip('"')[:120]
+                            break
+                except OSError:
+                    pass
+                skills.append({"id": name, "name": name, "description": desc,
+                               "enabled": name not in disabled})
+        model = (cfg.get("agents", {}).get("defaults", {}) or {}).get("model") or ""
+        return {"tools": tools, "skills": skills, "model": model,
+                "note": "开关写入服务器配置，部分工具需重启 daisy 后生效。"}
+
+    async def _capabilities(self, request: web.Request) -> web.Response:
+        self._require_user(request)
+        return self._json(request, await asyncio.to_thread(self._capabilities_payload))
+
+    async def _set_capability(self, request: web.Request) -> web.Response:
+        self._require_user(request)
+        data = await self._read_json(request)
+        kind, ident, enabled = str(data.get("kind", "")), str(data.get("id", "")), bool(data.get("enabled"))
+        def apply() -> dict[str, Any]:
+            path = self._config_file()
+            cfg = self._read_config()
+            if kind == "tool":
+                field = "enabled" if ident == "imageGeneration" else "enable"
+                if ident not in {"web", "exec", "file", "cliApps", "imageGeneration"}:
+                    raise StoreError(404, "找不到这个工具")
+                cfg.setdefault("tools", {}).setdefault(ident, {})[field] = enabled
+            elif kind == "skill":
+                defaults = cfg.setdefault("agents", {}).setdefault("defaults", {})
+                disabled = list(defaults.get("disabledSkills") or [])
+                if enabled and ident in disabled:
+                    disabled.remove(ident)
+                elif not enabled and ident not in disabled:
+                    disabled.append(ident)
+                defaults["disabledSkills"] = disabled
+            else:
+                raise StoreError(400, "类型不对")
+            tmp = path.with_suffix(".json.tmp")
+            tmp.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+            tmp.replace(path)
+            return self._capabilities_payload()
+        return self._json(request, await asyncio.to_thread(apply))
 
     # room handlers
     async def _list_rooms(self, request: web.Request) -> web.Response:
@@ -866,7 +989,17 @@ class GroupChatChannel(BaseChannel):
         return web.Response(
             body=await asyncio.to_thread(target.read_bytes),
             content_type=mime,
-            headers={**self._cors_headers(request), "Cache-Control": "no-store"},
+            headers={
+                **self._cors_headers(request),
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff",
+                # Agent-built HTML renders in a sandboxed iframe; this
+                # header keeps direct navigation equally isolated.
+                "Content-Security-Policy": "sandbox allow-scripts",
+                "Content-Disposition": (
+                    "inline; filename*=UTF-8''" + quote(target.name)
+                ),
+            },
         )
 
     # room action handlers

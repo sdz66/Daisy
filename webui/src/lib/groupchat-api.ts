@@ -8,6 +8,22 @@ export interface GcUser {
   username: string;
   display_name: string;
   color: string;
+  has_avatar?: boolean;
+  avatar_updated_at?: number;
+}
+
+export interface GcCapability {
+  id: string;
+  name: string;
+  description: string;
+  enabled: boolean;
+}
+
+export interface GcCapabilities {
+  tools: GcCapability[];
+  skills: GcCapability[];
+  model: string;
+  note: string;
 }
 
 export interface GcMember extends GcUser {
@@ -156,6 +172,37 @@ export const groupchatApi = {
     const data = await request<{ user: GcUser | null }>("/api/me");
     return data.user;
   },
+  updateProfile: (displayName: string) =>
+    post<{ user: GcUser }>("/api/me/profile", { display_name: displayName }).then(d => d.user),
+  async uploadAvatar(file: File): Promise<GcUser> {
+    const token = getGroupchatToken();
+    const response = await fetch(`${groupchatBaseUrl()}/api/me/avatar`, {
+      method: "POST",
+      headers: {
+        "Content-Type": file.type || "image/png",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: file,
+      credentials: "omit",
+    });
+    const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!response.ok) {
+      throw new GroupchatError(typeof data.error === "string" ? data.error : `HTTP ${response.status}`, response.status);
+    }
+    return data.user as GcUser;
+  },
+  async avatarBlob(userId: number): Promise<Blob> {
+    const token = getGroupchatToken();
+    const response = await fetch(`${groupchatBaseUrl()}/api/users/${userId}/avatar`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      credentials: "omit",
+    });
+    if (!response.ok) throw new GroupchatError(`HTTP ${response.status}`, response.status);
+    return response.blob();
+  },
+  capabilities: () => request<GcCapabilities>("/api/capabilities"),
+  setCapability: (kind: "tool" | "skill", id: string, enabled: boolean) =>
+    post<GcCapabilities>("/api/capabilities", { kind, id, enabled }),
   rooms: () => request<{ rooms: GcRoom[] }>("/api/rooms").then(d => d.rooms),
   users: () => request<{ users: GcUser[] }>("/api/users").then(d => d.users),
   createRoom: (title: string) => post<{ room_id: number }>("/api/rooms", { title }),
@@ -186,6 +233,19 @@ export const groupchatApi = {
       headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       credentials: "omit",
     });
+    if (!response.ok) throw new GroupchatError(`HTTP ${response.status}`, response.status);
+    return response.blob();
+  },
+  async previewBlob(roomId: number, path: string): Promise<Blob> {
+    const token = getGroupchatToken();
+    const encoded = path.split("/").map(encodeURIComponent).join("/");
+    const response = await fetch(
+      `${groupchatBaseUrl()}/api/rooms/${roomId}/preview/${encoded}`,
+      {
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        credentials: "omit",
+      },
+    );
     if (!response.ok) throw new GroupchatError(`HTTP ${response.status}`, response.status);
     return response.blob();
   },

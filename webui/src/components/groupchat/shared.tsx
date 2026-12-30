@@ -1,19 +1,62 @@
+import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
-import type { GcRoom } from "@/lib/groupchat-api";
+import { groupchatApi, type GcRoom } from "@/lib/groupchat-api";
 
 export const AGENT_USER_ID = 0;
 
-export function Avatar({ name, color, size = "md", daisy = false }: {
+// Avatar blobs are fetched with auth and cached as object URLs per
+// user+version, so message lists do not refetch the same image.
+const avatarCache = new Map<string, Promise<string | null>>();
+
+function avatarUrl(userId: number, version: number): Promise<string | null> {
+  const key = `${userId}:${version}`;
+  let cached = avatarCache.get(key);
+  if (!cached) {
+    cached = groupchatApi.avatarBlob(userId)
+      .then(blob => URL.createObjectURL(blob))
+      .catch(() => null);
+    avatarCache.set(key, cached);
+  }
+  return cached;
+}
+
+export function Avatar({ name, color, size = "md", daisy = false, userId, hasAvatar, avatarVersion = 0 }: {
   name: string;
   color?: string;
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "xl";
   daisy?: boolean;
+  userId?: number;
+  hasAvatar?: boolean;
+  avatarVersion?: number;
 }) {
-  const dims = size === "sm" ? "h-7 w-7 text-ui-micro" : size === "lg" ? "h-11 w-11 text-ui-body" : "h-9 w-9 text-ui-label";
+  const dims = size === "sm" ? "h-7 w-7 text-ui-micro"
+    : size === "lg" ? "h-11 w-11 text-ui-body"
+      : size === "xl" ? "h-20 w-20 text-title"
+        : "h-9 w-9 text-ui-label";
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => {
+    if (!hasAvatar || !userId) {
+      setSrc(null);
+      return;
+    }
+    let cancelled = false;
+    void avatarUrl(userId, avatarVersion).then(url => {
+      if (!cancelled) setSrc(url);
+    });
+    return () => { cancelled = true; };
+  }, [hasAvatar, userId, avatarVersion]);
+
   if (daisy) {
     return (
       <span className={cn("grid shrink-0 place-items-center overflow-hidden rounded-full border border-border/60 bg-[var(--style-message,hsl(var(--secondary)))]", dims)}>
         <img src="/brand/daisy_mark.svg" alt="daisy" className="h-[78%] w-[78%]" draggable={false} />
+      </span>
+    );
+  }
+  if (src) {
+    return (
+      <span className={cn("block shrink-0 overflow-hidden rounded-full", dims)}>
+        <img src={src} alt={name} className="h-full w-full object-cover" draggable={false} />
       </span>
     );
   }
@@ -32,7 +75,15 @@ export function roomAvatar(room: GcRoom, meId: number) {
   if (room.kind === "private_agent") return <Avatar name="daisy" daisy />;
   if (room.kind === "private_dm") {
     const other = room.members.find(m => m.id !== meId);
-    return <Avatar name={other?.display_name || room.title} color={other?.color} />;
+    return (
+      <Avatar
+        name={other?.display_name || room.title}
+        color={other?.color}
+        userId={other?.id}
+        hasAvatar={other?.has_avatar}
+        avatarVersion={other?.avatar_updated_at}
+      />
+    );
   }
   return <Avatar name={room.title} />;
 }

@@ -66,6 +66,9 @@ MIGRATIONS = [
     ("messages", "recalled", "INTEGER NOT NULL DEFAULT 0"),
     ("messages", "mentions", "TEXT NOT NULL DEFAULT '[]'"),
     ("messages", "client_msg_id", "TEXT"),
+    ("users", "avatar_blob", "BLOB"),
+    ("users", "avatar_mime", "TEXT NOT NULL DEFAULT ''"),
+    ("users", "avatar_updated_at", "INTEGER NOT NULL DEFAULT 0"),
 ]
 
 COLORS = ["#e0654f", "#4f7de0", "#3aa655", "#9b59c9", "#e0a44f", "#4fb8c9", "#c94f7d", "#7d8c3a"]
@@ -105,11 +108,14 @@ def check_password(password: str, stored: str) -> bool:
 
 
 def user_public(row: sqlite3.Row) -> dict[str, Any]:
+    keys = row.keys()
     return {
         "id": row["id"],
         "username": row["username"],
         "display_name": row["display_name"],
         "color": row["color"],
+        "has_avatar": bool(row["avatar_blob"]) if "avatar_blob" in keys else False,
+        "avatar_updated_at": row["avatar_updated_at"] if "avatar_updated_at" in keys else 0,
     }
 
 
@@ -297,7 +303,7 @@ class GroupChatStore:
             rooms = []
             for r in rows:
                 members = conn.execute(
-                    "SELECT u.id,u.username,u.display_name,u.color,mb.role,"
+                    "SELECT u.id,u.username,u.display_name,u.color,(u.avatar_blob IS NOT NULL) AS has_avatar,u.avatar_updated_at,mb.role,"
                     " mb.last_read_message_id FROM members mb"
                     " JOIN users u ON u.id=mb.user_id WHERE mb.room_id=?",
                     (r["id"],),
@@ -314,6 +320,7 @@ class GroupChatStore:
                     "members": [
                         dict(
                             m,
+                            has_avatar=bool(m["has_avatar"]),
                             online=bool(
                                 (is_online(m["id"]) if is_online else False)
                                 or m["id"] in online_here
@@ -323,6 +330,37 @@ class GroupChatStore:
                     ],
                 })
         return rooms
+
+    def update_profile(self, user_id: int, display_name: str) -> dict[str, Any]:
+        name = str(display_name or "").strip()[:40]
+        if not name:
+            raise StoreError(400, "姓名不能为空")
+        with self._conn() as conn:
+            conn.execute("UPDATE users SET display_name=? WHERE id=?", (name, user_id))
+            row = conn.execute("SELECT * FROM users WHERE id=?", (user_id,)).fetchone()
+        return user_public(row)
+
+    def set_avatar(self, user_id: int, blob: bytes, mime: str) -> dict[str, Any]:
+        if not mime.startswith("image/"):
+            raise StoreError(400, "头像必须是图片")
+        if len(blob) > 2 * 1024 * 1024:
+            raise StoreError(413, "头像图片太大了（上限 2MB）")
+        with self._conn() as conn:
+            conn.execute(
+                "UPDATE users SET avatar_blob=?,avatar_mime=?,avatar_updated_at=? WHERE id=?",
+                (blob, mime, _now(), user_id),
+            )
+            row = conn.execute("SELECT * FROM users WHERE id=?", (user_id,)).fetchone()
+        return user_public(row)
+
+    def get_avatar(self, user_id: int) -> tuple[bytes, str] | None:
+        with self._conn() as conn:
+            row = conn.execute(
+                "SELECT avatar_blob,avatar_mime FROM users WHERE id=?", (user_id,)
+            ).fetchone()
+        if not row or not row["avatar_blob"]:
+            return None
+        return bytes(row["avatar_blob"]), row["avatar_mime"] or "image/png"
 
     def list_users(self, user_id: int) -> list[dict[str, Any]]:
         """Users the caller may DM: themself plus members of shared groups.
