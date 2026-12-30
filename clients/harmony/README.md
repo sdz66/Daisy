@@ -31,6 +31,12 @@ capabilities 开关、preview 预览）。ArkWeb 仅用于渲染 daisy 生成的
 
 ## 说明
 
-- 头像上传、图片附件、语音消息尚未接入（设置页可改显示名）；
-  后端接口已就绪，后续按 iOS/Android 客户端补齐。
+- 已对照 Web 版补齐：私聊、群聊/悄悄话、建群/邀请码/DM、房间搜索与
+  消息搜索、引用回复/撤回/表情回应/复制、已读回执、打字与工具提示、
+  @ 补全、公告/改名/邀请文本/成员在线/转让群主/移出/退出、附件与图片
+  上传、语音录制发送与播放、头像显示与上传、HTML/Markdown/CSV/代码/
+  图片/音频/视频/PDF 预览、工具技能开关、设置改名/换服务器/退出确认。
+  ArkWeb 仅渲染 HTML/PDF 预览，其余均为 ArkTS/ArkUI 原生实现。
+- Web 版私聊的话题列表（原 WebUI chat）不在 groupchat API 内，鸿蒙私聊
+  使用 private_agent 房间；其余 groupchat 功能已对照实现。
 - 本目录代码尚未在 DevEco Studio / 真机编译验证。

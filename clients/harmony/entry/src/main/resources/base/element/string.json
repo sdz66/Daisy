@@ -1,1 +1,20 @@
-{"string": [{"name": "module_desc", "value": "daisy"}, {"name": "EntryAbility_desc", "value": "daisy"}, {"name": "EntryAbility_label", "value": "daisy"}]}
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "daisy"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "daisy"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "daisy"
+    },
+    {
+      "name": "mic_reason",
+      "value": "发送语音消息时使用麦克风录音"
+    }
+  ]
+}

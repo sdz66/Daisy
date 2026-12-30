@@ -15,18 +15,22 @@ export interface GcMember {
   role?: string;
   online?: boolean;
   has_avatar?: boolean;
+  avatar_updated_at?: number;
+  last_read_message_id?: number;
 }
 
 export interface GcRoom {
   id: number;
-  kind: string;
+  kind: string; // group | private_dm | private_agent
   title: string;
   announcement?: string;
+  my_role?: string;
   unread: number;
   mentioned?: boolean;
   last_msg?: string;
   last_sender?: string;
   last_at?: number;
+  last_id?: number;
   members: GcMember[];
 }
 
@@ -35,6 +39,18 @@ export interface GcFile {
   name: string;
   mime: string;
   size: number;
+}
+
+export interface GcReaction {
+  emoji: string;
+  count: number;
+  users: number[];
+}
+
+export interface GcReplyTo {
+  id: number;
+  sender_name: string;
+  content: string;
 }
 
 export interface GcMessage {
@@ -47,6 +63,26 @@ export interface GcMessage {
   created_at: number;
   file?: GcFile;
   recalled?: boolean;
+  reply_to?: GcReplyTo;
+  reactions?: GcReaction[];
+  mentions?: string[];
+  client_msg_id?: string;
+  read_by?: number[];
+  read_count?: number;
+  pending?: boolean;
+  failed?: boolean;
+}
+
+export interface GcEvent {
+  type: string;
+  room_id?: number;
+  user_id?: number;
+  message_id?: number;
+  sender_name?: string;
+  announcement?: string;
+  title?: string;
+  content?: string;
+  message?: GcMessage;
 }
 
 export interface GcCapability {
@@ -85,4 +121,82 @@ export function displayText(content: string): string {
     text = text.replace(`[${link.name}](${link.path})`, link.name);
   }
   return text;
+}
+
+export function previewKind(name: string, mime: string): string {
+  const lower = name.toLowerCase();
+  const dot = lower.lastIndexOf('.');
+  const ext = dot >= 0 ? lower.substring(dot + 1) : '';
+  if (ext === 'html' || ext === 'htm' || mime === 'text/html') {
+    return 'html';
+  }
+  if (mime.startsWith('image/') ||
+    ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp'].indexOf(ext) >= 0) {
+    return 'image';
+  }
+  if (ext === 'pdf' || mime === 'application/pdf') {
+    return 'pdf';
+  }
+  if (ext === 'md' || ext === 'markdown') {
+    return 'markdown';
+  }
+  if (ext === 'csv' || ext === 'tsv') {
+    return 'csv';
+  }
+  if (mime.startsWith('audio/') ||
+    ['mp3', 'wav', 'ogg', 'm4a', 'webm'].indexOf(ext) >= 0) {
+    return 'audio';
+  }
+  if (mime.startsWith('video/') || ext === 'mp4' || ext === 'mov') {
+    return 'video';
+  }
+  if (mime.startsWith('text/') ||
+    ['txt', 'json', 'js', 'ts', 'tsx', 'py', 'ets', 'kt', 'swift', 'css',
+      'xml', 'yml', 'yaml', 'toml', 'sh', 'log'].indexOf(ext) >= 0) {
+    return 'code';
+  }
+  return 'file';
+}
+
+export function mimeForName(name: string): string {
+  const lower = name.toLowerCase();
+  const dot = lower.lastIndexOf('.');
+  const ext = dot >= 0 ? lower.substring(dot + 1) : '';
+  const table: Record<string, string> = {
+    png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg',
+    gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml',
+    bmp: 'image/bmp', html: 'text/html', htm: 'text/html',
+    pdf: 'application/pdf', md: 'text/markdown', csv: 'text/csv',
+    tsv: 'text/tab-separated-values', txt: 'text/plain',
+    json: 'application/json', mp3: 'audio/mpeg', wav: 'audio/wav',
+    ogg: 'audio/ogg', m4a: 'audio/mp4', webm: 'audio/webm',
+    mp4: 'video/mp4', mov: 'video/quicktime'
+  };
+  const mime = table[ext];
+  return mime !== undefined ? mime : 'application/octet-stream';
+}
+
+export function formatSize(size: number): string {
+  if (size < 1024) {
+    return `${size} B`;
+  }
+  if (size < 1024 * 1024) {
+    return `${(size / 1024).toFixed(1)} KB`;
+  }
+  return `${(size / 1024 / 1024).toFixed(1)} MB`;
+}
+
+export function formatClock(epochSec: number): string {
+  const d = new Date(epochSec * 1000);
+  const now = new Date();
+  const hh = `${d.getHours()}`.padStart(2, '0');
+  const mm = `${d.getMinutes()}`.padStart(2, '0');
+  if (d.toDateString() === now.toDateString()) {
+    return `${hh}:${mm}`;
+  }
+  const yesterday = new Date(now.getTime() - 86400000);
+  if (d.toDateString() === yesterday.toDateString()) {
+    return `昨天 ${hh}:${mm}`;
+  }
+  return `${d.getMonth() + 1}月${d.getDate()}日 ${hh}:${mm}`;
 }

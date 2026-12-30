@@ -9,7 +9,7 @@ const TAG = 'daisy';
 export default class EntryAbility extends UIAbility {
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     hilog.info(DOMAIN, TAG, 'EntryAbility onCreate');
-    ApiClient.shared.init(this.context);
+    ApiClient.shared.init(this.context, this.context.cacheDir);
   }
 
   onDestroy(): void {
