@@ -527,7 +527,7 @@
     "owner": "소유자",
     "searchMessages": "메시지 검색",
     "noResults": "일치하는 메시지가 없습니다",
-    "messagePlaceholder": "메시지… @daisy로 daisy에게 요청",
+    "messagePlaceholder": "메시지… @daisy",
     "mentionDaisy": "daisy에게 묻기",
     "attach": "파일 첨부",
     "send": "보내기",

@@ -527,7 +527,7 @@
     "owner": "オーナー",
     "searchMessages": "メッセージを検索",
     "noResults": "一致するメッセージがありません",
-    "messagePlaceholder": "メッセージ… @daisy でdaisyに頼めます",
+    "messagePlaceholder": "メッセージ… @daisy",
     "mentionDaisy": "daisyに聞く",
     "attach": "ファイルを添付",
     "send": "送信",

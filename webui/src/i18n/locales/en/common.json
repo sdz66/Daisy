@@ -527,7 +527,7 @@
     "owner": "Owner",
     "searchMessages": "Search messages",
     "noResults": "No matching messages",
-    "messagePlaceholder": "Message… @daisy to ask daisy",
+    "messagePlaceholder": "Message… @daisy",
     "mentionDaisy": "Ask daisy",
     "attach": "Attach file",
     "send": "Send",

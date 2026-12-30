@@ -94,18 +94,18 @@ export function MobileWelcome({ scope, onSuggestion }: MobileWelcomeProps) {
         </GlassCard>
       )}
 
-      <div className="flex flex-wrap justify-center gap-2">
+      <div className="flex w-full flex-col gap-2">
         {suggestions.map(({ key, icon: Icon, label }) => (
           <button
             key={key}
             type="button"
             data-glass-host=""
             onClick={() => onSuggestion(label)}
-            className="inline-flex h-10 touch-target items-center gap-1.5 rounded-full border border-black/10 bg-white/60 px-4 text-ui font-medium text-foreground shadow-sm backdrop-blur-md transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-white/15 dark:bg-white/10 dark:text-white [&_svg]:size-3.5 [&_svg]:shrink-0"
+            className="flex min-h-12 w-full touch-target items-center gap-3 rounded-[1.125rem] border border-black/10 bg-white/60 px-4 py-3 text-left text-ui font-medium text-foreground shadow-sm backdrop-blur-md transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-white/15 dark:bg-white/10 dark:text-white [&_svg]:size-4 [&_svg]:shrink-0"
           >
             <GlassLayer material="clear" surface="hybrid" pull={false} />
-            <Icon className="text-muted-foreground dark:text-white/70" aria-hidden />
-            {label}
+            <Icon className="text-[var(--style-accent,#1A5FAF)] dark:text-[#57B3EE]" aria-hidden />
+            <span className="min-w-0 flex-1 truncate">{label}</span>
           </button>
         ))}
       </div>

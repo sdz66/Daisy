@@ -124,17 +124,27 @@ export function PreviewCard({ name, mime = "", size, loadBlob }: CardProps) {
           if (cancelled) return;
           setText(raw.length > MAX_TEXT_CHARS ? `${raw.slice(0, MAX_TEXT_CHARS)}\n…` : raw);
         } else {
-          url = URL.createObjectURL(blob);
+          // Server may serve attachments as octet-stream; browsers then
+          // refuse to render <img>/<iframe>. Rewrap with the real type.
+          const ext = name.split(".").pop()?.toLowerCase() ?? "";
+          const type = blob.type && blob.type !== "application/octet-stream" ? blob.type
+            : { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif",
+                webp: "image/webp", svg: "image/svg+xml", bmp: "image/bmp",
+                html: "text/html", htm: "text/html", pdf: "application/pdf" }[ext] ?? blob.type;
+          url = URL.createObjectURL(type === blob.type ? blob : new Blob([blob], { type }));
           setObjectUrl(url);
         }
         setState("ready");
       })
       .catch(() => { if (!cancelled) setState("error"); });
-    return () => {
-      cancelled = true;
-      if (url) URL.revokeObjectURL(url);
-    };
+    // Do not revoke here: state flips loading->ready, which runs this
+    // cleanup and would kill the blob URL the card is about to render.
+    return () => { cancelled = true; };
   }, [state, kind]);
+
+  useEffect(() => () => {
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+  }, [objectUrl]);
 
   const download = async () => {
     try {

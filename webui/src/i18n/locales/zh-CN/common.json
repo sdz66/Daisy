@@ -527,7 +527,7 @@
     "owner": "群主",
     "searchMessages": "搜索消息",
     "noResults": "没有匹配的消息",
-    "messagePlaceholder": "发消息… @daisy 可以叫 daisy 干活",
+    "messagePlaceholder": "发消息… @daisy",
     "mentionDaisy": "叫 daisy",
     "attach": "附件",
     "send": "发送",

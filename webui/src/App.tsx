@@ -251,7 +251,10 @@ function Shell({ draftStore, runtimeSurface, onModelNameChange, onLogout, onNati
       temporary.close(key, key === activeKey ? nav.replaceChat : undefined);
     },
   };
-  const hero = workspaceVisible && !chatKey && overview.showHero ? (
+  // Mobile landing is the private chat with daisy (original MobileWelcome
+  // greeting + suggestions + composer), not the topic overview list.
+  // Topics stay reachable from the top bar; desktop keeps the overview hero.
+  const hero = !nav.mobile && workspaceVisible && !chatKey && overview.showHero ? (
     <div className={emptyError ? "hidden" : "h-full w-full"}
       aria-hidden={emptyError || undefined} {...(emptyError ? { inert: "" } : {})}>
       <Suspense fallback={<StartupShell embedded surface="overview" />}>
@@ -560,13 +563,18 @@ function MobileBottomNav({ view, settingsSection, onPrivate, onGroups, onTools, 
           aria-current={item.active ? "page" : undefined}
           onClick={item.onClick}
           className={cn(
-            "relative flex min-w-0 flex-1 flex-col items-center gap-0.5 px-2 py-2 text-ui-micro",
+            "relative flex min-w-0 flex-1 flex-col items-center gap-0.5 px-2 py-1.5 text-ui-micro",
             item.active
               ? "font-semibold text-[var(--style-accent,#1A5FAF)]"
               : "text-muted-foreground hover:text-foreground",
           )}
         >
-          {item.icon}
+          <span className={cn(
+            "flex items-center justify-center rounded-full px-4 py-1 transition-colors motion-reduce:transition-none",
+            item.active && "bg-[hsl(var(--sidebar-selected))]",
+          )}>
+            {item.icon}
+          </span>
           <span className="truncate">{item.label}</span>
           {item.badge > 0 && (
             <span className="absolute end-[calc(50%-1.4rem)] top-1 grid h-4 min-w-4 place-items-center rounded-full bg-[var(--style-accent,#1A5FAF)] px-1 text-[0.625rem] font-semibold text-white">

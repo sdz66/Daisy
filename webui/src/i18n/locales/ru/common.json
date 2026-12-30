@@ -527,7 +527,7 @@
     "owner": "Владелец",
     "searchMessages": "Поиск сообщений",
     "noResults": "Нет подходящих сообщений",
-    "messagePlaceholder": "Сообщение… @daisy, чтобы попросить daisy",
+    "messagePlaceholder": "Сообщение… @daisy",
     "mentionDaisy": "Спросить daisy",
     "attach": "Прикрепить файл",
     "send": "Отправить",
