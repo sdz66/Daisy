@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.daisy.app.AppState
 import com.daisy.app.GcRoom
+import com.daisy.app.GcUser
 import kotlinx.coroutines.launch
 
 @Composable
@@ -44,6 +45,7 @@ fun GroupsScreen(state: AppState, onOpenRoom: (GcRoom) -> Unit) {
     val scope = rememberCoroutineScope()
     var filter by remember { mutableStateOf("") }
     var showCreate by remember { mutableStateOf(false) }
+    var showDm by remember { mutableStateOf(false) }
     var showJoin by remember { mutableStateOf(false) }
     var newTitle by remember { mutableStateOf("") }
     var joinCode by remember { mutableStateOf("") }
@@ -66,6 +68,9 @@ fun GroupsScreen(state: AppState, onOpenRoom: (GcRoom) -> Unit) {
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f),
             )
+            IconButton(onClick = { showDm = true }) {
+                DrawnIcon(DaisyIcon.Person, MaterialTheme.colorScheme.primary, size = 25.dp)
+            }
             IconButton(onClick = { showJoin = true }) {
                 DrawnIcon(DaisyIcon.Ticket, MaterialTheme.colorScheme.primary, size = 25.dp)
             }
@@ -211,6 +216,84 @@ fun GroupsScreen(state: AppState, onOpenRoom: (GcRoom) -> Unit) {
             },
             dismissButton = {
                 TextButton(onClick = { showJoin = false }) { Text("取消") }
+            },
+        )
+    }
+    if (showDm) {
+        var users by remember { mutableStateOf<List<GcUser>?>(null) }
+        var query by remember { mutableStateOf("") }
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            users = runCatching { state.api.users() }.getOrDefault(emptyList())
+                .filter { it.id != state.me?.id }
+        }
+        AlertDialog(
+            onDismissRequest = { showDm = false },
+            title = { Text("悄悄话") },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = { Text("搜索用户") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    val list = users
+                    when {
+                        list == null -> Text("加载中…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        list.isEmpty() -> Text(
+                            "还没有可私聊的人，先和朋友进同一个群",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        else -> Column {
+                            list.filter {
+                                query.isBlank() || it.displayName.contains(query, true) ||
+                                    it.username.contains(query, true)
+                            }.forEach { user ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth()
+                                        .clickable {
+                                            scope.launch {
+                                                try {
+                                                    val roomId = state.api.openDm(user.id)
+                                                    showDm = false
+                                                    state.refreshRooms()
+                                                    state.rooms.firstOrNull { it.id == roomId }
+                                                        ?.let { onOpenRoom(it) }
+                                                } catch (e: Exception) {
+                                                    state.errorMessage = e.message
+                                                }
+                                            }
+                                        }
+                                        .padding(vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Avatar(
+                                        api = state.api,
+                                        userId = user.id,
+                                        hasAvatar = user.hasAvatar,
+                                        colorHex = user.color,
+                                        size = 40.dp,
+                                        refreshKey = user.avatarUpdatedAt,
+                                    )
+                                    Spacer(Modifier.width(10.dp))
+                                    Column {
+                                        Text(user.displayName)
+                                        Text(
+                                            "@${user.username}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showDm = false }) { Text("关闭") }
             },
         )
     }

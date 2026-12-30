@@ -33,6 +33,8 @@ data class GcMember(
     val role: String?,
     val online: Boolean,
     val hasAvatar: Boolean,
+    val lastReadMessageId: Int = 0,
+    val avatarUpdatedAt: Long = 0,
 ) {
     companion object {
         fun fromJson(o: JSONObject) = GcMember(
@@ -43,6 +45,8 @@ data class GcMember(
             role = o.optString("role").ifEmpty { null },
             online = o.optBoolean("online"),
             hasAvatar = o.optBoolean("has_avatar"),
+            lastReadMessageId = o.optInt("last_read_message_id"),
+            avatarUpdatedAt = o.optLong("avatar_updated_at"),
         )
     }
 }
@@ -58,6 +62,8 @@ data class GcRoom(
     val lastSender: String?,
     val lastAt: Double?,
     val members: List<GcMember>,
+    val myRole: String? = null,
+    val lastId: Int = 0,
 ) {
     val isPrivateAgent: Boolean get() = kind == "private_agent"
 
@@ -81,6 +87,8 @@ data class GcRoom(
                 lastSender = o.optString("last_sender").ifEmpty { null },
                 lastAt = if (o.has("last_at") && !o.isNull("last_at")) o.optDouble("last_at") else null,
                 members = members,
+                myRole = o.optString("my_role").ifEmpty { null },
+                lastId = o.optInt("last_id"),
             )
         }
     }
@@ -88,6 +96,10 @@ data class GcRoom(
 
 data class GcFile(val id: Int, val name: String, val mime: String, val size: Long) {
     val isImage: Boolean get() = mime.startsWith("image/")
+    val isAudio: Boolean get() = mime.startsWith("audio/") ||
+        listOf(".mp3", ".m4a", ".wav", ".ogg", ".webm", ".aac").any { name.lowercase().endsWith(it) }
+    val isVideo: Boolean get() = mime.startsWith("video/") ||
+        listOf(".mp4", ".mov", ".webm").any { name.lowercase().endsWith(it) }
 
     companion object {
         fun fromJson(o: JSONObject) = GcFile(
@@ -100,6 +112,17 @@ data class GcFile(val id: Int, val name: String, val mime: String, val size: Lon
 }
 
 data class GcReply(val id: Int, val senderName: String, val content: String)
+
+data class GcReaction(val emoji: String, val count: Int, val users: List<Int>) {
+    companion object {
+        fun fromJson(o: JSONObject): GcReaction {
+            val users = mutableListOf<Int>()
+            val arr = o.optJSONArray("users")
+            if (arr != null) for (i in 0 until arr.length()) users += arr.optInt(i)
+            return GcReaction(o.optString("emoji"), o.optInt("count", users.size), users)
+        }
+    }
+}
 
 data class PreviewLink(val name: String, val path: String) {
     val isHtml: Boolean
@@ -119,6 +142,10 @@ data class GcMessage(
     val file: GcFile?,
     val recalled: Boolean,
     val replyTo: GcReply?,
+    val reactions: List<GcReaction> = emptyList(),
+    val readBy: List<Int> = emptyList(),
+    val readCount: Int = 0,
+    val mentions: List<String> = emptyList(),
 ) {
     /** Preview links the agent emits: [name](/gc-api/api/rooms/<id>/preview/<path>) */
     val previewLinks: List<PreviewLink>
@@ -142,6 +169,14 @@ data class GcMessage(
             val reply = o.optJSONObject("reply_to")?.let {
                 GcReply(it.optInt("id"), it.optString("sender_name"), it.optString("content"))
             }
+            val reactions = mutableListOf<GcReaction>()
+            o.optJSONArray("reactions")?.let { arr ->
+                for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { reactions += GcReaction.fromJson(it) }
+            }
+            val readBy = mutableListOf<Int>()
+            o.optJSONArray("read_by")?.let { arr -> for (i in 0 until arr.length()) readBy += arr.optInt(i) }
+            val mentions = mutableListOf<String>()
+            o.optJSONArray("mentions")?.let { arr -> for (i in 0 until arr.length()) mentions += arr.optString(i) }
             return GcMessage(
                 id = o.optInt("id"),
                 roomId = o.optInt("room_id"),
@@ -153,6 +188,10 @@ data class GcMessage(
                 file = o.optJSONObject("file")?.let { GcFile.fromJson(it) },
                 recalled = o.optBoolean("recalled"),
                 replyTo = reply,
+                reactions = reactions,
+                readBy = readBy,
+                readCount = o.optInt("read_count", readBy.size),
+                mentions = mentions,
             )
         }
     }

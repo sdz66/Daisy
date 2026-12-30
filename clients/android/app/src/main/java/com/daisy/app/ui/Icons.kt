@@ -25,7 +25,7 @@ import kotlin.math.sin
 enum class DaisyIcon {
     Chat, People, Wrench, Gear, Plus, Search, Send, Paperclip, Eye, Ticket,
     Person, Check, Back, Copy, At, Image, Doc, Logout, Refresh, Close,
-    Expand, ChevronRight, Cpu, Camera,
+    Expand, ChevronRight, Cpu, Camera, Mic, Play, Pause,
 }
 
 @Composable
@@ -321,6 +321,21 @@ fun DrawnIcon(
                     line(3.2f, t, 6.5f, t, thin)
                     line(17.5f, t, 20.8f, t, thin)
                 }
+            }
+            DaisyIcon.Mic -> {
+                roundRect(9f, 3f, 6f, 11f, 3f)
+                drawArc(tint, 0f, 180f, false, p(5.5f, 8f), Size(13f*u, 11f*u), style = stroke)
+                line(12f, 19f, 12f, 21.5f)
+                line(8.5f, 21.5f, 15.5f, 21.5f)
+            }
+            DaisyIcon.Play -> {
+                val path = Path().apply {
+                    moveTo(8f*u, 5f*u); lineTo(19f*u, 12f*u); lineTo(8f*u, 19f*u); close()
+                }
+                drawPath(path, tint)
+            }
+            DaisyIcon.Pause -> {
+                line(8.5f, 5f, 8.5f, 19f); line(15.5f, 5f, 15.5f, 19f)
             }
             DaisyIcon.Camera -> {
                 roundRect(3f, 7.5f, 18f, 12f, 3f)

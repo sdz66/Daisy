@@ -174,11 +174,15 @@ class ApiClient(context: Context) {
         }
     }
 
-    suspend fun messages(roomId: Int, after: Int? = null): List<GcMessage> {
-        val path = if (after != null) {
-            "/api/rooms/$roomId/messages?after=$after"
-        } else {
-            "/api/rooms/$roomId/messages"
+    suspend fun messages(
+        roomId: Int,
+        after: Int? = null,
+        before: Int? = null,
+    ): List<GcMessage> {
+        val path = when {
+            after != null -> "/api/rooms/$roomId/messages?after=$after"
+            before != null -> "/api/rooms/$roomId/messages?before=$before"
+            else -> "/api/rooms/$roomId/messages"
         }
         val arr = jsonRequest(path).optJSONArray("messages") ?: return emptyList()
         return (0 until arr.length()).mapNotNull { i ->
@@ -186,13 +190,12 @@ class ApiClient(context: Context) {
         }
     }
 
-    suspend fun send(roomId: Int, content: String): GcMessage {
-        val data = jsonRequest(
-            "/api/rooms/$roomId/messages", "POST",
-            JSONObject()
-                .put("content", content)
-                .put("client_msg_id", UUID.randomUUID().toString()),
-        )
+    suspend fun send(roomId: Int, content: String, replyToId: Int? = null): GcMessage {
+        val body = JSONObject()
+            .put("content", content)
+            .put("client_msg_id", UUID.randomUUID().toString())
+        if (replyToId != null) body.put("reply_to_id", replyToId)
+        val data = jsonRequest("/api/rooms/$roomId/messages", "POST", body)
         return GcMessage.fromJson(data.getJSONObject("message"))
     }
 
@@ -206,8 +209,66 @@ class ApiClient(context: Context) {
     suspend fun createInvite(roomId: Int): String =
         jsonRequest("/api/rooms/$roomId/invite", "POST", JSONObject()).optString("code")
 
-    suspend fun markRead(roomId: Int) {
-        runCatching { jsonRequest("/api/rooms/$roomId/read", "POST", JSONObject()) }
+    suspend fun markRead(roomId: Int, messageId: Int? = null) {
+        val body = JSONObject()
+        if (messageId != null) body.put("message_id", messageId)
+        runCatching { jsonRequest("/api/rooms/$roomId/read", "POST", body) }
+    }
+
+    suspend fun users(): List<GcUser> {
+        val arr = jsonRequest("/api/users").optJSONArray("users") ?: return emptyList()
+        return (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { GcUser.fromJson(it) } }
+    }
+
+    suspend fun openDm(userId: Int): Int =
+        jsonRequest("/api/dm", "POST", JSONObject().put("user_id", userId)).optInt("room_id")
+
+    suspend fun typing(roomId: Int) {
+        runCatching { jsonRequest("/api/rooms/$roomId/typing", "POST", JSONObject()) }
+    }
+
+    suspend fun search(roomId: Int, query: String): List<GcMessage> {
+        val q = URLEncoder.encode(query, "UTF-8")
+        val arr = jsonRequest("/api/rooms/$roomId/search?q=$q").optJSONArray("messages")
+            ?: return emptyList()
+        return (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { GcMessage.fromJson(it) } }
+    }
+
+    suspend fun recall(messageId: Int): GcMessage =
+        GcMessage.fromJson(
+            jsonRequest("/api/messages/$messageId/recall", "POST", JSONObject())
+                .getJSONObject("message"),
+        )
+
+    suspend fun react(messageId: Int, emoji: String): GcMessage =
+        GcMessage.fromJson(
+            jsonRequest(
+                "/api/messages/$messageId/reactions", "POST",
+                JSONObject().put("emoji", emoji),
+            ).getJSONObject("message"),
+        )
+
+    suspend fun renameRoom(roomId: Int, title: String) {
+        jsonRequest("/api/rooms/$roomId/rename", "POST", JSONObject().put("title", title))
+    }
+
+    suspend fun setAnnouncement(roomId: Int, announcement: String) {
+        jsonRequest(
+            "/api/rooms/$roomId/announcement", "POST",
+            JSONObject().put("announcement", announcement),
+        )
+    }
+
+    suspend fun kick(roomId: Int, userId: Int) {
+        jsonRequest("/api/rooms/$roomId/kick", "POST", JSONObject().put("user_id", userId))
+    }
+
+    suspend fun transfer(roomId: Int, userId: Int) {
+        jsonRequest("/api/rooms/$roomId/transfer", "POST", JSONObject().put("user_id", userId))
+    }
+
+    suspend fun leaveRoom(roomId: Int) {
+        jsonRequest("/api/rooms/$roomId/leave", "POST", JSONObject())
     }
 
     suspend fun uploadFile(
