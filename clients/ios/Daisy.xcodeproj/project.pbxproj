@@ -1,0 +1,198 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+		3D728C6E2930C9BCF42A579D /* DaisyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B01D1C98C656D23D12387D2F /* DaisyApp.swift */; };
+		EE1D18F233A18F8FE7380174 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 005143A54867641CBDB33EE0 /* Models.swift */; };
+		2458F84A147CDA106DE591A7 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD7B6FDFABBDA8280413152A /* APIClient.swift */; };
+		C76C1C664E34F6D9BCD23DEE /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = CED809EB5CBCF02597948020 /* AppState.swift */; };
+		3B04A777E62A2D8775B2D07D /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A37F9CC6720421AB5954C306 /* LoginView.swift */; };
+		E674D6C869AB62B0929CC32D /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA95BB18D282BE9373A165D7 /* MainTabView.swift */; };
+		DB6E4765753BE640B2FF64EB /* RoomView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5B1A86196FC765DB1DCB741 /* RoomView.swift */; };
+		7034606097B7AB5A5B5882A7 /* GroupsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8AED84C083E7EAD79A10047 /* GroupsView.swift */; };
+		C989CDB86A0CCB3B2C752DB2 /* ToolsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 916FC9A3CEE183CDCAEE3B7B /* ToolsView.swift */; };
+		325A114F08F108B79DB8A8A6 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4E12AE3D6C869C938416BF2 /* SettingsView.swift */; };
+		E5FC18BEC0B29AF988EA50C7 /* PreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3EB6D68ABFFCF5A786FC7D7 /* PreviewView.swift */; };
+		B09FA1D107EDD9357D618EDC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 32BB636196F91ED59D7A4919 /* Assets.xcassets */; };
+		B01D1C98C656D23D12387D2F /* DaisyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaisyApp.swift; sourceTree = "<group>"; };
+		005143A54867641CBDB33EE0 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		FD7B6FDFABBDA8280413152A /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
+		CED809EB5CBCF02597948020 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		A37F9CC6720421AB5954C306 /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/LoginView.swift; sourceTree = "<group>"; };
+		EA95BB18D282BE9373A165D7 /* MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/MainTabView.swift; sourceTree = "<group>"; };
+		C5B1A86196FC765DB1DCB741 /* RoomView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/RoomView.swift; sourceTree = "<group>"; };
+		E8AED84C083E7EAD79A10047 /* GroupsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/GroupsView.swift; sourceTree = "<group>"; };
+		916FC9A3CEE183CDCAEE3B7B /* ToolsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/ToolsView.swift; sourceTree = "<group>"; };
+		C4E12AE3D6C869C938416BF2 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/SettingsView.swift; sourceTree = "<group>"; };
+		C3EB6D68ABFFCF5A786FC7D7 /* PreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/PreviewView.swift; sourceTree = "<group>"; };
+		32BB636196F91ED59D7A4919 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		D2A57DC1D883FD21FB995169 /* Daisy.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Daisy.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		956934E60556FDCE0710C957 = {
+			isa = PBXGroup;
+			children = (
+				641D1A65BBA2883ED4DE3AE5 /* Daisy */,
+				CC0F68FE2D81F9614883F277 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		641D1A65BBA2883ED4DE3AE5 /* Daisy */ = {
+			isa = PBXGroup;
+			children = (
+				B01D1C98C656D23D12387D2F /* DaisyApp.swift */,
+				005143A54867641CBDB33EE0 /* Models.swift */,
+				FD7B6FDFABBDA8280413152A /* APIClient.swift */,
+				CED809EB5CBCF02597948020 /* AppState.swift */,
+				A37F9CC6720421AB5954C306 /* LoginView.swift */,
+				EA95BB18D282BE9373A165D7 /* MainTabView.swift */,
+				C5B1A86196FC765DB1DCB741 /* RoomView.swift */,
+				E8AED84C083E7EAD79A10047 /* GroupsView.swift */,
+				916FC9A3CEE183CDCAEE3B7B /* ToolsView.swift */,
+				C4E12AE3D6C869C938416BF2 /* SettingsView.swift */,
+				C3EB6D68ABFFCF5A786FC7D7 /* PreviewView.swift */,
+				32BB636196F91ED59D7A4919 /* Assets.xcassets */,
+			);
+			path = Daisy;
+			sourceTree = "<group>";
+		};
+		CC0F68FE2D81F9614883F277 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				D2A57DC1D883FD21FB995169 /* Daisy.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		42AEFBAE01D2DFD981F7DA7D /* Daisy */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7946D1FECD782CD1D1632739;
+			buildPhases = (
+				78B9FD9EA24CAE7E052DA17C /* Sources */,
+				966E70EE9C017A93B235DDBA /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = Daisy;
+			productName = Daisy;
+			productReference = D2A57DC1D883FD21FB995169 /* Daisy.app */;
+			productType = "com.apple.product-type.application";
+		};
+		46F86FAA6BBF9AC94A7E4595 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					42AEFBAE01D2DFD981F7DA7D = { CreatedOnToolsVersion = 15.0; };
+				};
+			};
+			buildConfigurationList = DA005C88CE6BD7CF5F607F0E;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = ( en, Base, );
+			mainGroup = 956934E60556FDCE0710C957;
+			productRefGroup = CC0F68FE2D81F9614883F277 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = ( 42AEFBAE01D2DFD981F7DA7D /* Daisy */, );
+		};
+		966E70EE9C017A93B235DDBA /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ( B09FA1D107EDD9357D618EDC /* Assets.xcassets in Resources */, );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		78B9FD9EA24CAE7E052DA17C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3D728C6E2930C9BCF42A579D /* DaisyApp.swift in Sources */,
+				EE1D18F233A18F8FE7380174 /* Models.swift in Sources */,
+				2458F84A147CDA106DE591A7 /* APIClient.swift in Sources */,
+				C76C1C664E34F6D9BCD23DEE /* AppState.swift in Sources */,
+				3B04A777E62A2D8775B2D07D /* LoginView.swift in Sources */,
+				E674D6C869AB62B0929CC32D /* MainTabView.swift in Sources */,
+				DB6E4765753BE640B2FF64EB /* RoomView.swift in Sources */,
+				7034606097B7AB5A5B5882A7 /* GroupsView.swift in Sources */,
+				C989CDB86A0CCB3B2C752DB2 /* ToolsView.swift in Sources */,
+				325A114F08F108B79DB8A8A6 /* SettingsView.swift in Sources */,
+				E5FC18BEC0B29AF988EA50C7 /* PreviewView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0DAD1609FF21DFE9FCDE033B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		BE2A70055679D1F0D48906A5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		B91B4934A1FB728BCC6A5C90 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchStoryboardName = "";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.daisy.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A9AD4BEA15A87FA06F774E16 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchStoryboardName = "";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.daisy.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		DA005C88CE6BD7CF5F607F0E = {
+			isa = XCConfigurationList;
+			buildConfigurations = ( 0DAD1609FF21DFE9FCDE033B, BE2A70055679D1F0D48906A5, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7946D1FECD782CD1D1632739 = {
+			isa = XCConfigurationList;
+			buildConfigurations = ( B91B4934A1FB728BCC6A5C90, A9AD4BEA15A87FA06F774E16, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+	};
+	rootObject = 46F86FAA6BBF9AC94A7E4595;
+}
