@@ -325,9 +325,20 @@ class GroupChatStore:
         return rooms
 
     def list_users(self, user_id: int) -> list[dict[str, Any]]:
+        """Users the caller may DM: themself plus members of shared groups.
+
+        Strangers who merely registered on the same instance are not
+        listed; you meet people through a group (invite code) first.
+        """
         with self._conn() as conn:
             rows = conn.execute(
-                "SELECT * FROM users WHERE id!=? ORDER BY display_name", (user_id,)
+                "SELECT * FROM users WHERE id=? OR id IN ("
+                " SELECT mb.user_id FROM members mb"
+                " JOIN rooms r ON r.id=mb.room_id AND r.kind='group'"
+                " WHERE mb.room_id IN ("
+                "  SELECT room_id FROM members WHERE user_id=?))"
+                " ORDER BY display_name",
+                (user_id, user_id),
             ).fetchall()
         return [user_public(r) for r in rows]
 
@@ -418,6 +429,16 @@ class GroupChatStore:
             ).fetchone()
             if row:
                 return int(row["id"]), False
+            # New DMs only between people who share a group; an existing
+            # DM (above) keeps working even after leaving the group.
+            shared = conn.execute(
+                "SELECT 1 FROM members a JOIN members b ON b.room_id=a.room_id"
+                " JOIN rooms r ON r.id=a.room_id AND r.kind='group'"
+                " WHERE a.user_id=? AND b.user_id=? LIMIT 1",
+                (user["id"], other_id),
+            ).fetchone()
+            if not shared:
+                raise StoreError(403, "你们还没有共同的群聊，先在群里认识一下吧")
             title = f"{user['display_name']} & {other['display_name']}"
             cur = conn.execute(
                 "INSERT INTO rooms(kind,title,created_by,created_at)"

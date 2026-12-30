@@ -24,6 +24,7 @@ export function GroupChatView({ roomId, onOpenRoom }: {
   const [rooms, setRooms] = useState<GcRoom[]>([]);
   const [roomsError, setRoomsError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<DialogKind>(null);
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const [filter, setFilter] = useState("");
   const refreshTimer = useRef<number | null>(null);
 
@@ -103,13 +104,7 @@ export function GroupChatView({ roomId, onOpenRoom }: {
           </div>
           <Button type="button" variant="ghost" size="icon" className="h-8 w-8"
             aria-label={t("groupchat.logout")} title={t("groupchat.logout")}
-            onClick={() => {
-              void groupchatApi.logout().finally(() => {
-                setMe(null);
-                setRooms([]);
-                onOpenRoom(null);
-              });
-            }}>
+            onClick={() => setConfirmLogout(true)}>
             <LogOut className="h-4 w-4" />
           </Button>
         </div>
@@ -246,6 +241,29 @@ export function GroupChatView({ roomId, onOpenRoom }: {
       )}
       {dialog === "dm" && (
         <DmDialog me={me} onClose={() => setDialog(null)} onOpen={openCreated} />
+      )}
+      {confirmLogout && (
+        <Dialog open onOpenChange={open => { if (!open) setConfirmLogout(false); }}>
+          <DialogContent className="max-w-sm">
+            <DialogTitle>{t("groupchat.logoutConfirm")}</DialogTitle>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="ghost" onClick={() => setConfirmLogout(false)}>
+                {t("groupchat.cancel")}
+              </Button>
+              <Button type="button" variant="destructive"
+                onClick={() => {
+                  setConfirmLogout(false);
+                  void groupchatApi.logout().finally(() => {
+                    setMe(null);
+                    setRooms([]);
+                    onOpenRoom(null);
+                  });
+                }}>
+                {t("groupchat.logout")}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   );

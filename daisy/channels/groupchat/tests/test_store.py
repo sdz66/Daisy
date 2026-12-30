@@ -167,6 +167,15 @@ def test_group_admin_and_dm(store: GroupChatStore) -> None:
     bob_rooms = {r["id"]: r for r in store.list_rooms(bob["id"])}
     assert bob_rooms[room2]["my_role"] == "owner"
 
+    # No shared group left (kicked from g, left g2): bob is not listed
+    # for alice and a new DM is refused, until they share a group again.
+    assert [u["id"] for u in store.list_users(alice["id"])] == [alice["id"]]
+    with pytest.raises(StoreError) as exc:
+        store.open_dm(alice, bob["id"])
+    assert exc.value.status == 403
+    store.join_room(alice, store.create_invite(bob, room2)["code"])
+    assert {u["id"] for u in store.list_users(alice["id"])} == {alice["id"], bob["id"]}
+
     dm_id, created = store.open_dm(alice, bob["id"])
     assert created
     dm_id2, created2 = store.open_dm(bob, alice["id"])

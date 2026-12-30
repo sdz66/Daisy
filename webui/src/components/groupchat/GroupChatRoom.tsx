@@ -410,6 +410,11 @@ export function GroupChatRoom({ room, me, onBack, onRoomsChanged, onLeft }: Room
     requestAnimationFrame(() => el.classList.add("gc-flash"));
   };
 
+  // Read state is shown once, under the last own message; the time
+  // dividers above carry the timestamps, so bubbles stay quiet.
+  const lastOwnIndex = messages.reduce(
+    (acc, m, i) => (m.sender_id === me.id && !m.failed ? i : acc), -1);
+
   const subtitle = room.kind === "private_agent"
     ? t("groupchat.privateAgent")
     : isGroup
@@ -588,10 +593,11 @@ export function GroupChatRoom({ room, me, onBack, onRoomsChanged, onLeft }: Room
                         ))}
                       </div>
                     )}
+                    {((own && index === lastOwnIndex && !message.pending && message.id > 0)
+                      || message.failed) && (
                     <p className="px-1 pt-0.5 text-ui-micro text-muted-foreground">
-                      {formatClock(message.created_at)}
-                      {own && !message.pending && !message.failed && message.id > 0 && (
-                        <span className="ms-1.5">
+                      {own && index === lastOwnIndex && !message.pending && !message.failed && message.id > 0 && (
+                        <span>
                           {message.read_count > 0
                             ? t("groupchat.readCount", { count: message.read_count })
                             : t("groupchat.unread")}
@@ -608,6 +614,7 @@ export function GroupChatRoom({ room, me, onBack, onRoomsChanged, onLeft }: Room
                         </button>
                       )}
                     </p>
+                    )}
                   </div>
                   {message.id > 0 && !message.recalled && (
                     <div className={cn(
@@ -754,8 +761,8 @@ export function GroupChatRoom({ room, me, onBack, onRoomsChanged, onLeft }: Room
             ) : (
               <Button type="button" variant={recording ? "destructive" : "ghost"} size="icon"
                 className="h-9 w-9 shrink-0 rounded-full"
-                aria-label={recording ? t("groupchat.releaseToSend") : t("groupchat.voiceMessage")}
-                title={recording ? t("groupchat.releaseToSend") : t("groupchat.voiceMessage")}
+                aria-label={recording ? t("groupchat.tapToStopAndSend") : t("groupchat.voiceMessage")}
+                title={recording ? t("groupchat.tapToStopAndSend") : t("groupchat.voiceMessage")}
                 onClick={() => void toggleRecording()}>
                 <VoiceIcon className="h-[1.125rem] w-[1.125rem]" />
               </Button>

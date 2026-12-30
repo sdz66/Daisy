@@ -45,6 +45,7 @@ const LAZY_FEATURE_CHUNK_PREFIXES = [
   "motion-features-", "PairingCodePopup-", "HostSwitcherView-", "HostCompatibilityDialog-",
   "UpdateFlowDialog-", "AuthForm-", "SettingsView-",
   "ThreadConversationViewport-", "PreviewPane-", "FilePreviewPanel-",
+  "GroupChatView-",
   "ContextInspector-", "SubagentTasks-", "SubagentTaskDock-",
 ];
 
