@@ -39,4 +39,11 @@ capabilities 开关、preview 预览）。ArkWeb 仅用于渲染 daisy 生成的
   ArkWeb 仅渲染 HTML/PDF 预览，其余均为 ArkTS/ArkUI 原生实现。
 - Web 版私聊的话题列表（原 WebUI chat）不在 groupchat API 内，鸿蒙私聊
   使用 private_agent 房间；其余 groupchat 功能已对照实现。
+- 鸿蒙特色适配：分层图标（前景透明 PNG + 背景纯色，1024×1024，
+  app.json5 与 EntryAbility 均引用 $media:layered_image）；深浅色
+  跟随系统（resources/base 与 resources/dark 同名语义色 token，
+  页面统一 $r('app.color.*') 引用，启动窗背景同理）；沉浸式
+  安全区（根布局 expandSafeArea 延伸背景绘制、avoid_cutout
+  挖孔避让、键盘 RESIZE 避让）；图标按钮无障碍文本、点击热区
+  ≥40vp、字号 ≥12vp（通用应用 UX 体验标准）。
 - 本目录代码尚未在 DevEco Studio / 真机编译验证。

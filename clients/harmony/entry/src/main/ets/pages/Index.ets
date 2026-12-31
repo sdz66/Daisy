@@ -1,4 +1,5 @@
 import { webview } from '@kit.ArkWeb';
+import { KeyboardAvoidMode } from '@kit.ArkUI';
 import { common, abilityAccessCtrl, Permissions } from '@kit.AbilityKit';
 import { pasteboard } from '@kit.BasicServicesKit';
 import { fileIo, picker } from '@kit.CoreFileKit';
@@ -11,13 +12,16 @@ import {
   GcMessage, GcReplyTo, GcRoom, GcUser, mimeForName, previewKind, previewLinks
 } from '../common/Models';
 
-const BLUE = '#1A5FAF';
-const BLUE_LIGHT = '#57B3EE';
-const YELLOW = '#F5C22F';
-const INK = '#1B2430';
-const MUTED = '#6B7686';
-const PAPER = '#F6F8FB';
-const GLASS = 'rgba(255,255,255,0.82)';
+// Semantic color tokens: base/ = light, dark/ = dark (same names).
+// The framework swaps values with the system color mode; no hardcoded
+// light-only colors in the page (HarmonyOS dark-mode adaptation guide).
+const BLUE: Resource = $r('app.color.brand');
+const BLUE_LIGHT: Resource = $r('app.color.brand_light');
+const YELLOW: Resource = $r('app.color.accent_yellow');
+const INK: Resource = $r('app.color.text_primary');
+const MUTED: Resource = $r('app.color.text_secondary');
+const PAPER: Resource = $r('app.color.page_bg');
+const GLASS: Resource = $r('app.color.glass');
 const REACTION_EMOJIS: string[] = ['👍', '❤️', '😂', '🎉', '👀', '🙏'];
 
 /** Drawn daisy flower mark: blue petals, yellow core. No text icons. */
@@ -55,7 +59,7 @@ struct TabIcon {
       Stack() {
         Rect({ width: 20, height: 15 }).fill(this.active ? BLUE : MUTED)
           .borderRadius(6).offset({ x: -4, y: -3 })
-        Rect({ width: 17, height: 13 }).fill(this.active ? BLUE_LIGHT : '#B9C2CF')
+        Rect({ width: 17, height: 13 }).fill(this.active ? BLUE_LIGHT : $r('app.color.icon_inactive'))
           .borderRadius(6).offset({ x: 5, y: 5 })
       }.width(28).height(28)
     } else if (this.kind === 2) {
@@ -64,7 +68,7 @@ struct TabIcon {
           .borderRadius(3).rotate({ angle: 40 })
         Circle({ width: 11, height: 11 }).fill(this.active ? BLUE : MUTED)
           .offset({ x: 7, y: -8 })
-        Circle({ width: 5, height: 5 }).fill('#FFFFFF').offset({ x: 7, y: -8 })
+        Circle({ width: 5, height: 5 }).fill($r('app.color.card_bg')).offset({ x: 7, y: -8 })
       }.width(28).height(28)
     } else {
       Stack() {
@@ -73,7 +77,7 @@ struct TabIcon {
             .borderRadius(3).rotate({ angle: deg })
         })
         Circle({ width: 15, height: 15 }).fill(this.active ? BLUE : MUTED)
-        Circle({ width: 7, height: 7 }).fill('#FFFFFF')
+        Circle({ width: 7, height: 7 }).fill($r('app.color.card_bg'))
       }.width(28).height(28)
     }
   }
@@ -145,6 +149,9 @@ struct Index {
   private player: media.AVPlayer | null = null;
 
   aboutToAppear(): void {
+    // Chat/form pages: resize content instead of offsetting the page,
+    // so the composer stays visible above the keyboard.
+    this.getUIContext().setKeyboardAvoidMode(KeyboardAvoidMode.RESIZE);
     this.bootstrap();
   }
 
@@ -1013,28 +1020,28 @@ struct Index {
         .fontSize(14).fontColor(MUTED)
       TextInput({ placeholder: '服务器地址', text: this.serverUrl })
         .onChange((v: string) => { this.serverUrl = v; })
-        .backgroundColor('#FFFFFF').borderRadius(12).height(48)
+        .backgroundColor($r('app.color.card_bg')).borderRadius(12).height(48)
       TextInput({ placeholder: '用户名', text: this.username })
         .onChange((v: string) => { this.username = v; })
-        .backgroundColor('#FFFFFF').borderRadius(12).height(48)
+        .backgroundColor($r('app.color.card_bg')).borderRadius(12).height(48)
       if (this.registerMode) {
         TextInput({ placeholder: '显示名', text: this.displayName })
           .onChange((v: string) => { this.displayName = v; })
-          .backgroundColor('#FFFFFF').borderRadius(12).height(48)
+          .backgroundColor($r('app.color.card_bg')).borderRadius(12).height(48)
       }
       TextInput({ placeholder: '密码', text: this.password })
         .type(InputType.Password)
         .onChange((v: string) => { this.password = v; })
-        .backgroundColor('#FFFFFF').borderRadius(12).height(48)
+        .backgroundColor($r('app.color.card_bg')).borderRadius(12).height(48)
       Button(this.registerMode ? '注册并登录' : '登录')
         .width('100%').height(50).borderRadius(14)
-        .backgroundColor(BLUE).fontColor('#FFFFFF').fontSize(16)
+        .backgroundColor(BLUE).fontColor($r('app.color.on_brand')).fontSize(16)
         .onClick(() => { this.doLogin(); })
       Button(this.registerMode ? '已有账号，去登录' : '没有账号，去注册')
         .backgroundColor(Color.Transparent).fontColor(BLUE)
         .onClick(() => { this.registerMode = !this.registerMode; })
       if (this.errorText.length > 0) {
-        Text(this.errorText).fontSize(13).fontColor('#C0392B')
+        Text(this.errorText).fontSize(13).fontColor($r('app.color.danger'))
       }
     }
     .padding(24)
@@ -1056,7 +1063,7 @@ struct Index {
       } else {
         Circle({ width: size, height: size }).fill(BLUE_LIGHT)
         Text(name.length > 0 ? name.substring(0, 1) : '?')
-          .fontSize(size * 0.42).fontColor('#FFFFFF')
+          .fontSize(size * 0.42).fontColor($r('app.color.on_brand'))
           .fontWeight(FontWeight.Bold)
       }
     }
@@ -1079,9 +1086,9 @@ struct Index {
             })
         } else if (previewKind(msg.file.name, msg.file.mime) === 'audio') {
           Row({ space: 10 }) {
-            Button(this.playingKey === `file-${msg.file.id}` ? '■' : '▶')
+            Button(this.playingKey === `file-${msg.file.id}` ? '■' : '▶').accessibilityText('播放语音')
               .width(44).height(44).borderRadius(22)
-              .backgroundColor(BLUE).fontColor('#FFFFFF').fontSize(16)
+              .backgroundColor(BLUE).fontColor($r('app.color.on_brand')).fontSize(16)
               .onClick(() => { this.playFileAudio(msg); })
             Column({ space: 2 }) {
               Text('语音消息').fontSize(14).fontColor(INK)
@@ -1097,7 +1104,7 @@ struct Index {
                 .fontSize(12).fontColor(MUTED)
             }.alignItems(HorizontalAlign.Start).layoutWeight(1)
             Button('预览').fontSize(13).fontColor(BLUE)
-              .backgroundColor('#E8F1FA').borderRadius(10)
+              .backgroundColor($r('app.color.brand_tint')).borderRadius(10)
               .onClick(() => {
                 const file = msg.file as GcFile;
                 this.openPreview(file.name, file.mime,
@@ -1115,7 +1122,7 @@ struct Index {
   messageBubble(msg: GcMessage, showDivider: boolean, isLastOwn: boolean) {
     Column({ space: 3 }) {
       if (showDivider) {
-        Text(formatClock(msg.created_at)).fontSize(11).fontColor(MUTED)
+        Text(formatClock(msg.created_at)).fontSize(12).fontColor(MUTED)
           .width('100%').textAlign(TextAlign.Center)
           .margin({ top: 8, bottom: 4 })
       }
@@ -1136,7 +1143,7 @@ struct Index {
             if (msg.reply_to !== undefined && msg.recalled !== true) {
               Text(`${msg.reply_to.sender_name}：${msg.reply_to.content}`)
                 .fontSize(12).fontColor(MUTED).maxLines(2)
-                .padding(8).backgroundColor('rgba(26,95,175,0.08)')
+                .padding(8).backgroundColor($r('app.color.quote_bg'))
                 .borderRadius(8).width('100%')
                 .onClick(() => {
                   this.jumpToMessage((msg.reply_to as GcReplyTo).id);
@@ -1159,9 +1166,9 @@ struct Index {
                   Text('▤').fontSize(18).fontColor(BLUE)
                   Column({ space: 1 }) {
                     Text(link.name).fontSize(13).fontColor(BLUE).maxLines(1)
-                    Text(previewKind(link.name, '')).fontSize(11).fontColor(MUTED)
+                    Text(previewKind(link.name, '')).fontSize(12).fontColor(MUTED)
                   }.alignItems(HorizontalAlign.Start).layoutWeight(1)
-                  Button('打开').fontSize(13).fontColor('#FFFFFF')
+                  Button('打开').fontSize(13).fontColor($r('app.color.on_brand'))
                     .backgroundColor(BLUE).borderRadius(10)
                     .onClick(() => {
                       this.openPreview(link.name, '',
@@ -1169,15 +1176,15 @@ struct Index {
                     })
                 }
                 .width('100%').padding(8)
-                .backgroundColor('rgba(255,255,255,0.75)').borderRadius(10)
+                .backgroundColor($r('app.color.glass_soft')).borderRadius(10)
               })
             }
           }
           .alignItems(HorizontalAlign.Start)
           .padding(11)
-          .backgroundColor(this.highlightId === msg.id ? '#FFF3C4' :
+          .backgroundColor(this.highlightId === msg.id ? $r('app.color.highlight_bg') :
             (this.me !== null && msg.sender_id === this.me.id ?
-              '#DCEBFA' : '#FFFFFF'))
+              $r('app.color.bubble_own') : $r('app.color.card_bg')))
           .borderRadius(16)
           .opacity(msg.pending === true ? 0.65 : 1)
           .gesture(LongPressGesture()
@@ -1193,8 +1200,8 @@ struct Index {
                   .fontSize(12).fontColor(INK)
                   .backgroundColor(this.me !== null &&
                     reaction.users.indexOf(this.me.id) >= 0 ?
-                    '#DCEBFA' : '#FFFFFF')
-                  .borderRadius(12).height(28)
+                    $r('app.color.bubble_own') : $r('app.color.card_bg'))
+                  .borderRadius(20).height(40)
                   .onClick(() => { this.reactTo(msg, reaction.emoji); })
               })
             }
@@ -1202,10 +1209,10 @@ struct Index {
           if (isLastOwn && msg.pending !== true && msg.failed !== true && msg.id > 0) {
             Text((msg.read_count ?? 0) > 0 ?
               `${msg.read_count} 人已读` : '未读')
-              .fontSize(11).fontColor(MUTED)
+              .fontSize(12).fontColor(MUTED)
           }
           if (msg.failed === true) {
-            Button('发送失败，点击重发').fontSize(12).fontColor('#C0392B')
+            Button('发送失败，点击重发').fontSize(12).fontColor($r('app.color.danger'))
               .backgroundColor(Color.Transparent)
               .onClick(() => {
                 const next: GcMessage = JSON.parse(
@@ -1269,8 +1276,8 @@ struct Index {
     Column() {
       Row({ space: 6 }) {
         if (!isHome) {
-          Button('‹').fontSize(26).backgroundColor(Color.Transparent)
-            .fontColor(INK).width(36)
+          Button('‹').accessibilityText('返回').fontSize(26).backgroundColor(Color.Transparent)
+            .fontColor(INK).width(40).height(40)
             .onClick(() => {
               this.openRoom = null;
               this.messages = [];
@@ -1283,14 +1290,14 @@ struct Index {
             .fontColor(INK).maxLines(1)
           Text(this.roomSubtitle(room)).fontSize(12).fontColor(MUTED)
         }.alignItems(HorizontalAlign.Start).layoutWeight(1)
-        Button('⌕').fontSize(20).backgroundColor(Color.Transparent)
-          .fontColor(INK).width(40)
+        Button('⌕').accessibilityText('搜索消息').fontSize(20).backgroundColor(Color.Transparent)
+          .fontColor(INK).width(40).height(40)
           .onClick(() => {
             this.searchOpen = true;
             this.searchResults = [];
           })
-        Button('⋯').fontSize(20).backgroundColor(Color.Transparent)
-          .fontColor(INK).width(40)
+        Button('⋯').accessibilityText('聊天设置').fontSize(20).backgroundColor(Color.Transparent)
+          .fontColor(INK).width(40).height(40)
           .onClick(() => { this.openRoomSettings(); })
       }
       .width('100%').padding({ left: 8, right: 8, top: 10, bottom: 6 })
@@ -1298,7 +1305,7 @@ struct Index {
       if (room.announcement !== undefined && room.announcement.length > 0) {
         Text(`公告：${room.announcement}`).fontSize(13).fontColor(INK)
           .width('100%').padding(10)
-          .backgroundColor('#FFF6D8')
+          .backgroundColor($r('app.color.announcement_bg'))
       }
 
       if (isHome && this.messages.length === 0) {
@@ -1309,7 +1316,7 @@ struct Index {
           Text('今天想完成什么？').fontSize(15).fontColor(MUTED)
           ForEach(['你能做什么？', '帮我做一个网页', '画一张图', '查一下今天的新闻'],
             (tip: string) => {
-              Button(tip).backgroundColor('#FFFFFF').fontColor(INK)
+              Button(tip).backgroundColor($r('app.color.card_bg')).fontColor(INK)
                 .borderRadius(14)
                 .onClick(() => { this.draft = tip; })
             })
@@ -1365,7 +1372,7 @@ struct Index {
           })
         }
         .width('92%').backgroundColor(GLASS).borderRadius(16)
-        .shadow({ radius: 14, color: '#22000000', offsetY: 3 })
+        .shadow({ radius: 14, color: $r('app.color.shadow'), offsetY: 3 })
         .margin({ bottom: 6 })
       }
 
@@ -1373,24 +1380,24 @@ struct Index {
         Row({ space: 8 }) {
           Text(`回复 ${this.replyTo.sender_name}：${this.replyTo.content}`)
             .fontSize(12).fontColor(MUTED).maxLines(1).layoutWeight(1)
-          Button('×').fontSize(16).backgroundColor(Color.Transparent)
+          Button('×').accessibilityText('关闭').fontSize(16).backgroundColor(Color.Transparent)
             .fontColor(MUTED)
             .onClick(() => { this.replyTo = null; })
         }
         .width('92%').padding(8)
-        .backgroundColor('#EAF1F8').borderRadius(12)
+        .backgroundColor($r('app.color.brand_tint')).borderRadius(12)
         .margin({ bottom: 6 })
       }
 
       Row({ space: 4 }) {
-        Button('＋').fontSize(20).width(40).height(44)
+        Button('＋').accessibilityText('添加附件').fontSize(20).width(40).height(44)
           .backgroundColor(Color.Transparent).fontColor(BLUE)
           .onClick(() => { this.pickAndUploadFiles(); })
-        Button('▣').fontSize(18).width(40).height(44)
+        Button('▣').accessibilityText('添加图片').fontSize(18).width(40).height(44)
           .backgroundColor(Color.Transparent).fontColor(BLUE)
           .onClick(() => { this.pickAndUploadPhotos(); })
         if (room.kind !== 'private_agent') {
-          Button('@').fontSize(17).width(36).height(44)
+          Button('@').accessibilityText('提及成员').fontSize(17).width(40).height(44)
             .backgroundColor(Color.Transparent).fontColor(BLUE)
             .onClick(() => {
               if (this.draft.indexOf('@daisy') < 0) {
@@ -1404,13 +1411,13 @@ struct Index {
           .backgroundColor(Color.Transparent).fontSize(15)
         if (this.draft.trim().length > 0) {
           Button('发送').height(42).borderRadius(21)
-            .backgroundColor(BLUE).fontColor('#FFFFFF')
+            .backgroundColor(BLUE).fontColor($r('app.color.on_brand'))
             .onClick(() => { this.doSend(); })
         } else {
-          Button(this.recording ? '■' : '🎙').width(46).height(46)
+          Button(this.recording ? '■' : '🎙').accessibilityText(this.recording ? '停止录音' : '录制语音').width(46).height(46)
             .borderRadius(23)
-            .backgroundColor(this.recording ? '#C0392B' : BLUE)
-            .fontColor('#FFFFFF').fontSize(17)
+            .backgroundColor(this.recording ? $r('app.color.danger') : BLUE)
+            .fontColor($r('app.color.on_brand')).fontSize(17)
             .onClick(() => { this.toggleRecording(); })
         }
       }
@@ -1419,7 +1426,7 @@ struct Index {
       .backgroundColor(GLASS)
       .backgroundBlurStyle(BlurStyle.Thin)
       .borderRadius(28)
-      .shadow({ radius: 16, color: '#22000000', offsetY: 4 })
+      .shadow({ radius: 16, color: $r('app.color.shadow'), offsetY: 4 })
       .margin({ bottom: 78 })
     }
     .width('100%').height('100%').backgroundColor(PAPER)
@@ -1459,8 +1466,8 @@ struct Index {
         TextInput({ placeholder: '新群名称', text: this.newRoomTitle })
           .onChange((v: string) => { this.newRoomTitle = v; })
           .layoutWeight(1).height(44).borderRadius(12)
-          .backgroundColor('#FFFFFF')
-        Button('建群').backgroundColor(BLUE).fontColor('#FFFFFF')
+          .backgroundColor($r('app.color.card_bg'))
+        Button('建群').backgroundColor(BLUE).fontColor($r('app.color.on_brand'))
           .borderRadius(12).height(44)
           .onClick(async () => {
             if (this.newRoomTitle.trim().length === 0) {
@@ -1485,8 +1492,8 @@ struct Index {
         TextInput({ placeholder: '邀请码', text: this.joinCode })
           .onChange((v: string) => { this.joinCode = v; })
           .layoutWeight(1).height(44).borderRadius(12)
-          .backgroundColor('#FFFFFF')
-        Button('加入').backgroundColor(BLUE).fontColor('#FFFFFF')
+          .backgroundColor($r('app.color.card_bg'))
+        Button('加入').backgroundColor(BLUE).fontColor($r('app.color.on_brand'))
           .borderRadius(12).height(44)
           .onClick(async () => {
             if (this.joinCode.trim().length === 0) {
@@ -1505,14 +1512,14 @@ struct Index {
               this.showNotice((e as Error).message);
             }
           })
-        Button('悄悄话').backgroundColor('#FFFFFF').fontColor(BLUE)
+        Button('悄悄话').backgroundColor($r('app.color.card_bg')).fontColor(BLUE)
           .borderRadius(12).height(44)
           .onClick(() => { this.openDmPicker(); })
       }.width('100%').padding({ left: 12, right: 12 })
 
       TextInput({ placeholder: '搜索聊天', text: this.roomFilter })
         .onChange((v: string) => { this.roomFilter = v; })
-        .height(42).borderRadius(12).backgroundColor('#FFFFFF')
+        .height(42).borderRadius(12).backgroundColor($r('app.color.card_bg'))
         .margin({ left: 12, right: 12 })
 
       if (this.groupRooms().length === 0) {
@@ -1530,7 +1537,7 @@ struct Index {
                     this.dmOther(room)?.display_name ?? room.title,
                     this.dmOther(room)?.has_avatar === true, 46)
                   if (this.dmOther(room)?.online === true) {
-                    Circle({ width: 12, height: 12 }).fill('#2ECC71')
+                    Circle({ width: 12, height: 12 }).fill($r('app.color.online'))
                   }
                 } else {
                   DaisyMark({ size: 46 })
@@ -1544,7 +1551,7 @@ struct Index {
                     .fontColor(INK).maxLines(1).layoutWeight(1)
                   Text(room.last_at !== undefined && room.last_at > 0 ?
                     formatClock(room.last_at) : '')
-                    .fontSize(11).fontColor(MUTED)
+                    .fontSize(12).fontColor(MUTED)
                 }.width('100%')
                 Row({ space: 8 }) {
                   Text((room.mentioned === true ? '[有人@我] ' : '') +
@@ -1558,13 +1565,13 @@ struct Index {
                     .maxLines(1).layoutWeight(1)
                   if (room.unread > 0) {
                     Text(room.unread > 99 ? '99+' : `${room.unread}`)
-                      .fontSize(11).fontColor('#FFFFFF')
+                      .fontSize(12).fontColor($r('app.color.on_brand'))
                       .backgroundColor(BLUE).borderRadius(10).padding(5)
                   }
                 }.width('100%')
               }.alignItems(HorizontalAlign.Start).layoutWeight(1)
             }
-            .width('100%').padding(12).backgroundColor('#FFFFFF')
+            .width('100%').padding(12).backgroundColor($r('app.color.card_bg'))
             .borderRadius(14)
             .margin({ left: 12, right: 12, top: 4, bottom: 4 })
             .onClick(() => { this.openRoomById(room); })
@@ -1593,7 +1600,7 @@ struct Index {
             .width('100%').padding({ left: 16, right: 16 })
         }
       }
-      Button('刷新').backgroundColor(BLUE).fontColor('#FFFFFF')
+      Button('刷新').backgroundColor(BLUE).fontColor($r('app.color.on_brand'))
         .borderRadius(12).margin({ left: 16 })
         .onClick(() => { this.loadCaps(); })
       Scroll() {
@@ -1612,7 +1619,7 @@ struct Index {
                     this.toggleCap('tool', cap.id, on);
                   })
               }
-              .width('100%').padding(12).backgroundColor('#FFFFFF')
+              .width('100%').padding(12).backgroundColor($r('app.color.card_bg'))
               .borderRadius(14)
             })
             Text('技能').fontSize(16).fontWeight(FontWeight.Bold)
@@ -1628,7 +1635,7 @@ struct Index {
                     this.toggleCap('skill', cap.id, on);
                   })
               }
-              .width('100%').padding(12).backgroundColor('#FFFFFF')
+              .width('100%').padding(12).backgroundColor($r('app.color.card_bg'))
               .borderRadius(14)
             })
           }
@@ -1654,7 +1661,7 @@ struct Index {
           this.avatarView(this.me.id, this.me.display_name,
             this.me.has_avatar === true, 84)
         }
-        Button('更换头像').backgroundColor('#FFFFFF').fontColor(BLUE)
+        Button('更换头像').backgroundColor($r('app.color.card_bg')).fontColor(BLUE)
           .borderRadius(12)
           .onClick(() => { this.pickAvatar(); })
         Text(this.me?.display_name ?? '').fontSize(18)
@@ -1663,9 +1670,9 @@ struct Index {
         TextInput({ placeholder: '显示名', text: this.editName })
           .onChange((v: string) => { this.editName = v; })
           .width('100%').height(48).borderRadius(12)
-          .backgroundColor('#FFFFFF')
+          .backgroundColor($r('app.color.card_bg'))
         Button('保存姓名').width('100%').height(48).borderRadius(14)
-          .backgroundColor(BLUE).fontColor('#FFFFFF')
+          .backgroundColor(BLUE).fontColor($r('app.color.on_brand'))
           .onClick(async () => {
             try {
               this.me = await ApiClient.shared.updateProfile(
@@ -1679,22 +1686,22 @@ struct Index {
         TextInput({ placeholder: '服务器地址', text: this.editServer })
           .onChange((v: string) => { this.editServer = v; })
           .width('100%').height(48).borderRadius(12)
-          .backgroundColor('#FFFFFF')
+          .backgroundColor($r('app.color.card_bg'))
         Button('保存服务器（需重新登录）').width('100%').height(48)
-          .borderRadius(14).backgroundColor('#FFFFFF').fontColor(BLUE)
+          .borderRadius(14).backgroundColor($r('app.color.card_bg')).fontColor(BLUE)
           .onClick(async () => {
             ApiClient.shared.serverUrl = this.editServer.trim();
             await ApiClient.shared.saveSettings();
             this.confirmAction = 'logout';
           })
         Button('退出登录').width('100%').height(48).borderRadius(14)
-          .backgroundColor('#FFFFFF').fontColor('#C0392B')
+          .backgroundColor($r('app.color.card_bg')).fontColor($r('app.color.danger'))
           .onClick(() => { this.confirmAction = 'logout'; })
         if (this.notice.length > 0) {
           Text(this.notice).fontSize(13).fontColor(MUTED)
         }
         if (this.errorText.length > 0) {
-          Text(this.errorText).fontSize(13).fontColor('#C0392B')
+          Text(this.errorText).fontSize(13).fontColor($r('app.color.danger'))
         }
       }
       .padding(20)
@@ -1710,8 +1717,8 @@ struct Index {
     Row() {
       Text(title).fontSize(18).fontWeight(FontWeight.Bold).fontColor(INK)
         .layoutWeight(1)
-      Button('×').fontSize(22).backgroundColor(Color.Transparent)
-        .fontColor(MUTED).width(40)
+      Button('×').accessibilityText('关闭').fontSize(22).backgroundColor(Color.Transparent)
+        .fontColor(MUTED).width(40).height(40)
         .onClick(close)
     }
     .width('100%').padding({ left: 16, right: 8, top: 12, bottom: 6 })
@@ -1748,7 +1755,7 @@ struct Index {
       }.layoutWeight(1).width('100%')
     }
     .width('100%').height('78%')
-    .backgroundColor('#FFFFFF').borderRadius(24)
+    .backgroundColor($r('app.color.card_bg')).borderRadius(24)
   }
 
   @Builder
@@ -1761,7 +1768,7 @@ struct Index {
           .onSubmit(() => { this.doSearch(); })
           .layoutWeight(1).height(44).borderRadius(12)
           .backgroundColor(PAPER)
-        Button('搜索').backgroundColor(BLUE).fontColor('#FFFFFF')
+        Button('搜索').backgroundColor(BLUE).fontColor($r('app.color.on_brand'))
           .borderRadius(12).height(44)
           .onClick(() => { this.doSearch(); })
       }.width('100%').padding({ left: 14, right: 14 })
@@ -1772,7 +1779,7 @@ struct Index {
               Row() {
                 Text(msg.sender_name).fontSize(13).fontColor(BLUE)
                   .layoutWeight(1)
-                Text(formatClock(msg.created_at)).fontSize(11)
+                Text(formatClock(msg.created_at)).fontSize(12)
                   .fontColor(MUTED)
               }.width('100%')
               Text(displayText(msg.content)).fontSize(14).fontColor(INK)
@@ -1786,7 +1793,7 @@ struct Index {
       }.layoutWeight(1).width('100%')
     }
     .width('100%').height('78%')
-    .backgroundColor('#FFFFFF').borderRadius(24)
+    .backgroundColor($r('app.color.card_bg')).borderRadius(24)
   }
 
   @Builder
@@ -1799,7 +1806,7 @@ struct Index {
             .onChange((v: string) => { this.editRoomTitle = v; })
             .height(46).borderRadius(12).backgroundColor(PAPER)
             .margin({ left: 14, right: 14 })
-          Button('保存群名').backgroundColor(BLUE).fontColor('#FFFFFF')
+          Button('保存群名').backgroundColor(BLUE).fontColor($r('app.color.on_brand'))
             .borderRadius(12).margin({ left: 14 })
             .onClick(async () => {
               if (this.openRoom === null) {
@@ -1818,7 +1825,7 @@ struct Index {
             .onChange((v: string) => { this.editAnnouncement = v; })
             .height(84).borderRadius(12).backgroundColor(PAPER)
             .margin({ left: 14, right: 14 })
-          Button('保存公告').backgroundColor(BLUE).fontColor('#FFFFFF')
+          Button('保存公告').backgroundColor(BLUE).fontColor($r('app.color.on_brand'))
             .borderRadius(12).margin({ left: 14 })
             .onClick(async () => {
               if (this.openRoom === null) {
@@ -1833,7 +1840,7 @@ struct Index {
                 this.showNotice((e as Error).message);
               }
             })
-          Button('生成邀请码').backgroundColor('#FFFFFF').fontColor(BLUE)
+          Button('生成邀请码').backgroundColor($r('app.color.card_bg')).fontColor(BLUE)
             .borderRadius(12).margin({ left: 14 })
             .onClick(() => { this.createInvite(); })
           if (this.inviteText.length > 0) {
@@ -1854,7 +1861,7 @@ struct Index {
                 this.avatarView(member.id, member.display_name,
                   member.has_avatar === true, 40)
                 if (member.online === true) {
-                  Circle({ width: 11, height: 11 }).fill('#2ECC71')
+                  Circle({ width: 11, height: 11 }).fill($r('app.color.online'))
                 }
               }.width(40).height(40)
               Column({ space: 2 }) {
@@ -1868,13 +1875,13 @@ struct Index {
                 this.openRoom.kind === 'group' &&
                 this.openRoom.my_role === 'owner' &&
                 this.me !== null && member.id !== this.me.id) {
-                Button('转让').fontSize(12).fontColor(BLUE)
-                  .backgroundColor('#E8F1FA').borderRadius(10)
+                Button('转让').fontSize(12).fontColor(BLUE).height(40)
+                  .backgroundColor($r('app.color.brand_tint')).borderRadius(10)
                   .onClick(() => {
                     this.confirmAction = `transfer:${member.id}`;
                   })
-                Button('移出').fontSize(12).fontColor('#C0392B')
-                  .backgroundColor('#FDECEA').borderRadius(10)
+                Button('移出').fontSize(12).fontColor($r('app.color.danger')).height(40)
+                  .backgroundColor($r('app.color.danger_bg')).borderRadius(10)
                   .onClick(() => {
                     this.confirmAction = `kick:${member.id}`;
                   })
@@ -1886,7 +1893,7 @@ struct Index {
         if (this.openRoom !== null && this.openRoom.kind !== 'private_agent') {
           Button(this.openRoom.kind === 'group' ? '退出群聊' : '退出悄悄话')
             .width('92%').height(48).borderRadius(14)
-            .backgroundColor('#FDECEA').fontColor('#C0392B')
+            .backgroundColor($r('app.color.danger_bg')).fontColor($r('app.color.danger'))
             .margin({ top: 14, bottom: 24 })
             .onClick(() => { this.confirmAction = 'leave'; })
         }
@@ -1895,7 +1902,7 @@ struct Index {
       .alignItems(HorizontalAlign.Start)
     }
     .width('100%').height('86%')
-    .backgroundColor('#FFFFFF').borderRadius(24)
+    .backgroundColor($r('app.color.card_bg')).borderRadius(24)
   }
 
   @Builder
@@ -1929,7 +1936,7 @@ struct Index {
         this.menuFor.sender_id === this.me.id &&
         Date.now() / 1000 - this.menuFor.created_at < 120) {
         Button('撤回').width('92%').height(48).borderRadius(14)
-          .backgroundColor('#FDECEA').fontColor('#C0392B')
+          .backgroundColor($r('app.color.danger_bg')).fontColor($r('app.color.danger'))
           .onClick(() => {
             if (this.menuFor !== null) {
               this.recallMsg(this.menuFor);
@@ -1942,7 +1949,7 @@ struct Index {
         .onClick(() => { this.menuFor = null; })
     }
     .width('100%')
-    .backgroundColor('#FFFFFF').borderRadius(24)
+    .backgroundColor($r('app.color.card_bg')).borderRadius(24)
     .alignItems(HorizontalAlign.Center)
   }
 
@@ -1957,12 +1964,12 @@ struct Index {
           .backgroundColor(PAPER).fontColor(INK)
           .onClick(() => { this.confirmAction = ''; })
         Button('确认').layoutWeight(1).height(48).borderRadius(14)
-          .backgroundColor('#C0392B').fontColor('#FFFFFF')
+          .backgroundColor($r('app.color.danger')).fontColor($r('app.color.on_brand'))
           .onClick(() => { this.runConfirmAction(); })
       }
       .width('100%').padding({ left: 16, right: 16, bottom: 20 })
     }
-    .width('92%').backgroundColor('#FFFFFF').borderRadius(24)
+    .width('92%').backgroundColor($r('app.color.card_bg')).borderRadius(24)
     .alignItems(HorizontalAlign.Center)
   }
 
@@ -1986,8 +1993,8 @@ struct Index {
   previewPage() {
     Column() {
       Row() {
-        Button('‹').fontSize(26).backgroundColor(Color.Transparent)
-          .fontColor(INK).width(40)
+        Button('‹').accessibilityText('返回').fontSize(26).backgroundColor(Color.Transparent)
+          .fontColor(INK).width(40).height(40)
           .onClick(() => {
             this.stopPlayer();
             this.previewKindState = '';
@@ -2018,7 +2025,7 @@ struct Index {
           Text('🎙').fontSize(56)
           Button(this.playingKey === 'preview' ? '停止' : '播放')
             .width(140).height(50).borderRadius(25)
-            .backgroundColor(BLUE).fontColor('#FFFFFF')
+            .backgroundColor(BLUE).fontColor($r('app.color.on_brand'))
             .onClick(() => {
               this.playAudio('preview', this.previewPath);
             })
@@ -2049,7 +2056,7 @@ struct Index {
               Text(line.split(',').join('  |  '))
                 .fontSize(13).fontColor(INK)
                 .fontFamily('monospace').width('100%')
-                .backgroundColor(index === 0 ? '#E8F1FA' : Color.Transparent)
+                .backgroundColor(index === 0 ? $r('app.color.brand_tint') : Color.Transparent)
                 .padding(6).borderRadius(6)
             }, (line: string, index: number) => `${index}`)
           }
@@ -2064,7 +2071,7 @@ struct Index {
         }.layoutWeight(1).width('100%')
       }
     }
-    .width('100%').height('100%').backgroundColor('#FFFFFF')
+    .width('100%').height('100%').backgroundColor($r('app.color.card_bg'))
   }
 
   private markdownLine(line: string): string {
@@ -2082,15 +2089,17 @@ struct Index {
             TabIcon({ kind: idx, active: this.tab === idx })
           }
           .width('100%').padding({ top: 8, bottom: 8 })
-          .backgroundColor(this.tab === idx ? '#E3EEF9' : Color.Transparent)
+          .backgroundColor(this.tab === idx ? $r('app.color.brand_tint') : Color.Transparent)
           .borderRadius(22)
           if (idx === 1 && this.groupUnread() > 0) {
             Text(this.groupUnread() > 99 ? '99+' : `${this.groupUnread()}`)
-              .fontSize(11).fontColor('#FFFFFF').backgroundColor(BLUE)
+              .fontSize(12).fontColor($r('app.color.on_brand')).backgroundColor(BLUE)
               .borderRadius(9).padding(4)
           }
         }
         .layoutWeight(1)
+        .accessibilityText(['私聊', '群聊', '工具技能', '设置'][idx])
+        .accessibilityLevel('yes')
         .onClick(() => {
           this.tab = idx;
           if (idx === 0) {
@@ -2108,7 +2117,7 @@ struct Index {
     .backgroundColor(GLASS)
     .backgroundBlurStyle(BlurStyle.Thin)
     .borderRadius(28)
-    .shadow({ radius: 16, color: '#22000000', offsetY: 4 })
+    .shadow({ radius: 16, color: $r('app.color.shadow'), offsetY: 4 })
     .margin({ bottom: 12 })
   }
 
@@ -2133,7 +2142,7 @@ struct Index {
             DaisyMark({ size: 72 })
             Text(`你好，${this.me.display_name}`).fontSize(20)
               .fontWeight(FontWeight.Bold).fontColor(INK)
-            Button('开始私聊').backgroundColor(BLUE).fontColor('#FFFFFF')
+            Button('开始私聊').backgroundColor(BLUE).fontColor($r('app.color.on_brand'))
               .borderRadius(14)
               .onClick(async () => {
                 await this.refreshRooms();
@@ -2187,11 +2196,16 @@ struct Index {
           }
         }
         .width('100%').height('100%')
-        .backgroundColor('rgba(20,28,40,0.38)')
+        .backgroundColor($r('app.color.scrim'))
         .alignItems(HorizontalAlign.Center)
       }
     }
     .width('100%')
     .height('100%')
+    .backgroundColor(PAPER)
+    // Immersive: page background drawing extends under the status bar
+    // and navigation bar; interactive content stays in the safe area.
+    .expandSafeArea([SafeAreaType.SYSTEM],
+      [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 }

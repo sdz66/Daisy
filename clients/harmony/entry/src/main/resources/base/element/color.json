@@ -1,1 +1,92 @@
-{"color": [{"name": "start_window_background", "value": "#FFFFFF"}]}
+{
+  "color": [
+    {
+      "name": "start_window_background",
+      "value": "#F6F8FB"
+    },
+    {
+      "name": "brand",
+      "value": "#1A5FAF"
+    },
+    {
+      "name": "brand_light",
+      "value": "#57B3EE"
+    },
+    {
+      "name": "accent_yellow",
+      "value": "#F5C22F"
+    },
+    {
+      "name": "text_primary",
+      "value": "#1B2430"
+    },
+    {
+      "name": "text_secondary",
+      "value": "#6B7686"
+    },
+    {
+      "name": "page_bg",
+      "value": "#F6F8FB"
+    },
+    {
+      "name": "card_bg",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "on_brand",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "danger",
+      "value": "#C0392B"
+    },
+    {
+      "name": "danger_bg",
+      "value": "#FDECEA"
+    },
+    {
+      "name": "brand_tint",
+      "value": "#E8F1FA"
+    },
+    {
+      "name": "bubble_own",
+      "value": "#DCEBFA"
+    },
+    {
+      "name": "icon_inactive",
+      "value": "#B9C2CF"
+    },
+    {
+      "name": "online",
+      "value": "#2ECC71"
+    },
+    {
+      "name": "announcement_bg",
+      "value": "#FFF6D8"
+    },
+    {
+      "name": "highlight_bg",
+      "value": "#FFF3C4"
+    },
+    {
+      "name": "quote_bg",
+      "value": "#141A5FAF"
+    },
+    {
+      "name": "glass",
+      "value": "#D1FFFFFF"
+    },
+    {
+      "name": "glass_soft",
+      "value": "#BFFFFFFF"
+    },
+    {
+      "name": "scrim",
+      "value": "#61141C28"
+    },
+    {
+      "name": "shadow",
+      "value": "#22000000"
+    }
+  ]
+}
