@@ -1,11 +1,13 @@
 import { http } from '@kit.NetworkKit';
 import { preferences } from '@kit.ArkData';
-import { BusinessError, util } from '@kit.BasicServicesKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { util } from '@kit.ArkTS';
 import { fileIo } from '@kit.CoreFileKit';
 import {
   GcCapabilities, GcEvent, GcMessage, GcRoom, GcUser
 } from './Models';
 
+function typed<T>(value: T): T { return value; }
 const DEFAULT_SERVER = 'https://daisy-shan.duckdns.org';
 
 interface AuthResponse { user: GcUser; token?: string }
@@ -17,6 +19,24 @@ interface UserResponse { user?: GcUser }
 interface RoomIdResponse { room_id: number }
 interface InviteResponse { code: string; expires_in_days: number }
 interface ErrorResponse { error?: string }
+interface LoginBody { username: string; password: string }
+interface RegisterBody { username: string; password: string; display_name: string }
+interface ProfileBody { display_name: string }
+interface CapabilityBody { kind: string; id: string; enabled: boolean }
+interface TitleBody { title: string }
+interface CodeBody { code: string }
+interface UserIdBody { user_id: number }
+interface MessageIdBody { message_id: number }
+interface AnnouncementBody { announcement: string }
+interface EmojiBody { emoji: string }
+interface SendBody { content: string; client_msg_id: string; reply_to_id?: number }
+interface EmptyBody { }
+class HttpHeaders {
+  'Authorization'?: string;
+  'Content-Type'?: string;
+  'Accept'?: string;
+  'X-Filename'?: string;
+}
 
 /**
  * Native ArkTS client for the existing daisy backend: groupchat API
@@ -56,11 +76,27 @@ export class ApiClient {
     return this.serverUrl.replace(/\/+$/, '');
   }
 
-  private authHeaders(): Record<string, string> {
-    const headers: Record<string, string> = {};
+  private authHeaders(): HttpHeaders {
+    const headers = new HttpHeaders();
     if (this.token.length > 0) {
       headers['Authorization'] = `Bearer ${this.token}`;
     }
+    return headers;
+  }
+
+  private static contentHeaders(mime: string, filename: string): HttpHeaders {
+    const headers = new HttpHeaders();
+    headers['Content-Type'] = mime;
+    if (filename.length > 0) {
+      headers['X-Filename'] = filename;
+    }
+    return headers;
+  }
+
+  private streamHeaders(): HttpHeaders {
+    const headers = new HttpHeaders();
+    headers['Accept'] = 'text/event-stream';
+    headers['Authorization'] = `Bearer ${this.token}`;
     return headers;
   }
 
@@ -101,12 +137,11 @@ export class ApiClient {
 
   /** POST a raw binary body (file upload / avatar), JSON response. */
   private async requestRaw<T>(path: string, data: ArrayBuffer,
-    headers: Record<string, string>): Promise<T> {
+    headers: HttpHeaders): Promise<T> {
     const req = http.createHttp();
     const merged = this.authHeaders();
-    for (const key of Object.keys(headers)) {
-      merged[key] = headers[key];
-    }
+    merged['Content-Type'] = headers['Content-Type'];
+    merged['X-Filename'] = headers['X-Filename'];
     try {
       const resp = await req.request(`${this.base()}/gc-api${path}`, {
         method: http.RequestMethod.POST,
@@ -174,7 +209,7 @@ export class ApiClient {
 
   async login(username: string, password: string): Promise<GcUser> {
     const data = await this.request<AuthResponse>('/api/login', http.RequestMethod.POST,
-      { username: username, password: password });
+      typed<LoginBody>({ username: username, password: password }));
     this.token = data.token ?? '';
     await this.saveSettings();
     return data.user;
@@ -182,7 +217,7 @@ export class ApiClient {
 
   async register(username: string, password: string, displayName: string): Promise<GcUser> {
     const data = await this.request<AuthResponse>('/api/register', http.RequestMethod.POST,
-      { username: username, password: password, display_name: displayName });
+      typed<RegisterBody>({ username: username, password: password, display_name: displayName }));
     this.token = data.token ?? '';
     await this.saveSettings();
     return data.user;
@@ -204,7 +239,7 @@ export class ApiClient {
 
   async updateProfile(displayName: string): Promise<GcUser> {
     const data = await this.request<UserResponse>('/api/me/profile', http.RequestMethod.POST,
-      { display_name: displayName });
+      typed<ProfileBody>({ display_name: displayName }));
     if (data.user === undefined) {
       throw new Error('更新失败');
     }
@@ -213,7 +248,7 @@ export class ApiClient {
 
   async uploadAvatar(data: ArrayBuffer, mime: string): Promise<GcUser> {
     const resp = await this.requestRaw<UserResponse>('/api/me/avatar', data,
-      { 'Content-Type': mime });
+      ApiClient.contentHeaders(mime, ''));
     if (resp.user === undefined) {
       throw new Error('头像上传失败');
     }
@@ -230,7 +265,7 @@ export class ApiClient {
 
   async setCapability(kind: string, id: string, enabled: boolean): Promise<GcCapabilities> {
     return this.request<GcCapabilities>('/api/capabilities', http.RequestMethod.POST,
-      { kind: kind, id: id, enabled: enabled });
+      typed<CapabilityBody>({ kind: kind, id: id, enabled: enabled }));
   }
 
   async rooms(): Promise<GcRoom[]> {
@@ -245,19 +280,19 @@ export class ApiClient {
 
   async createRoom(title: string): Promise<number> {
     const data = await this.request<RoomIdResponse>('/api/rooms', http.RequestMethod.POST,
-      { title: title });
+      typed<TitleBody>({ title: title }));
     return data.room_id;
   }
 
   async joinRoom(code: string): Promise<number> {
     const data = await this.request<RoomIdResponse>('/api/rooms/join', http.RequestMethod.POST,
-      { code: code });
+      typed<CodeBody>({ code: code }));
     return data.room_id;
   }
 
   async openDm(userId: number): Promise<number> {
     const data = await this.request<RoomIdResponse>('/api/dm', http.RequestMethod.POST,
-      { user_id: userId });
+      typed<UserIdBody>({ user_id: userId }));
     return data.room_id;
   }
 
@@ -274,11 +309,9 @@ export class ApiClient {
 
   async send(roomId: number, content: string, clientMsgId: string,
     replyToId: number): Promise<GcMessage> {
-    const body: Record<string, Object> = {
-      content: content, client_msg_id: clientMsgId
-    };
+    const body: SendBody = { content: content, client_msg_id: clientMsgId };
     if (replyToId > 0) {
-      body['reply_to_id'] = replyToId;
+      body.reply_to_id = replyToId;
     }
     const data = await this.request<SendResponse>(`/api/rooms/${roomId}/messages`,
       http.RequestMethod.POST, body);
@@ -290,7 +323,7 @@ export class ApiClient {
     data: ArrayBuffer): Promise<GcMessage> {
     const resp = await this.requestRaw<SendResponse>(
       `/api/rooms/${roomId}/files?name=${encodeURIComponent(name)}`, data,
-      { 'Content-Type': mime, 'X-Filename': encodeURIComponent(name) });
+      ApiClient.contentHeaders(mime, encodeURIComponent(name)));
     return resp.message;
   }
 
@@ -304,13 +337,13 @@ export class ApiClient {
 
   async invite(roomId: number): Promise<InviteResponse> {
     return this.request<InviteResponse>(`/api/rooms/${roomId}/invite`,
-      http.RequestMethod.POST, {});
+      http.RequestMethod.POST, typed<EmptyBody>({}));
   }
 
   async markRead(roomId: number, messageId: number): Promise<void> {
     try {
       await this.request<UserResponse>(`/api/rooms/${roomId}/read`,
-        http.RequestMethod.POST, { message_id: messageId });
+        http.RequestMethod.POST, typed<MessageIdBody>({ message_id: messageId }));
     } catch (e) {
     }
   }
@@ -318,45 +351,45 @@ export class ApiClient {
   async typing(roomId: number): Promise<void> {
     try {
       await this.request<UserResponse>(`/api/rooms/${roomId}/typing`,
-        http.RequestMethod.POST, {});
+        http.RequestMethod.POST, typed<EmptyBody>({}));
     } catch (e) {
     }
   }
 
   async setAnnouncement(roomId: number, announcement: string): Promise<void> {
     await this.request<UserResponse>(`/api/rooms/${roomId}/announcement`,
-      http.RequestMethod.POST, { announcement: announcement });
+      http.RequestMethod.POST, typed<AnnouncementBody>({ announcement: announcement }));
   }
 
   async renameRoom(roomId: number, title: string): Promise<void> {
     await this.request<UserResponse>(`/api/rooms/${roomId}/rename`,
-      http.RequestMethod.POST, { title: title });
+      http.RequestMethod.POST, typed<TitleBody>({ title: title }));
   }
 
   async kick(roomId: number, userId: number): Promise<void> {
     await this.request<UserResponse>(`/api/rooms/${roomId}/kick`,
-      http.RequestMethod.POST, { user_id: userId });
+      http.RequestMethod.POST, typed<UserIdBody>({ user_id: userId }));
   }
 
   async transfer(roomId: number, userId: number): Promise<void> {
     await this.request<UserResponse>(`/api/rooms/${roomId}/transfer`,
-      http.RequestMethod.POST, { user_id: userId });
+      http.RequestMethod.POST, typed<UserIdBody>({ user_id: userId }));
   }
 
   async leave(roomId: number): Promise<void> {
     await this.request<UserResponse>(`/api/rooms/${roomId}/leave`,
-      http.RequestMethod.POST, {});
+      http.RequestMethod.POST, typed<EmptyBody>({}));
   }
 
   async recall(messageId: number): Promise<GcMessage> {
     const data = await this.request<SendResponse>(`/api/messages/${messageId}/recall`,
-      http.RequestMethod.POST, {});
+      http.RequestMethod.POST, typed<EmptyBody>({}));
     return data.message;
   }
 
   async react(messageId: number, emoji: string): Promise<GcMessage> {
     const data = await this.request<SendResponse>(
-      `/api/messages/${messageId}/reactions`, http.RequestMethod.POST, { emoji: emoji });
+      `/api/messages/${messageId}/reactions`, http.RequestMethod.POST, typed<EmojiBody>({ emoji: emoji }));
     return data.message;
   }
 
@@ -372,18 +405,18 @@ export class ApiClient {
    * onReconnect fires after a dropped stream is re-established so the
    * caller can catch up on missed messages, like the Web client.
    */
-  private streams: Record<string, boolean> = {};
+  private streams: Record<string, boolean> = typed<EmptyBody>({});
 
   stopEvents(): void {
-    for (const key of Object.keys(this.streams)) {
-      this.streams[key] = false;
+    for (const key of this.streams.keys()) {
+      this.streams.set(key, false);
     }
   }
 
   stopRoomEvents(): void {
-    for (const key of Object.keys(this.streams)) {
+    for (const key of this.streams.keys()) {
       if (key.startsWith('room-')) {
-        this.streams[key] = false;
+        this.streams.set(key, false);
       }
     }
   }
@@ -391,10 +424,10 @@ export class ApiClient {
   async streamEvents(path: string, key: string,
     onEvent: (event: GcEvent) => void,
     onReconnect: () => void): Promise<void> {
-    this.streams[key] = true;
+    this.streams.set(key, true);
     let everConnected = false;
     let attempt = 0;
-    while (this.streams[key] && this.token.length > 0) {
+    while (this.streams.get(key) === true && this.token.length > 0) {
       const req = http.createHttp();
       let buffer = '';
       const decoder = new util.TextDecoder('utf-8', { ignoreBOM: true });
@@ -416,10 +449,7 @@ export class ApiClient {
         });
         const pending = req.requestInStream(`${this.base()}/gc-api${path}`, {
           method: http.RequestMethod.GET,
-          header: {
-            'Accept': 'text/event-stream',
-            'Authorization': `Bearer ${this.token}`
-          },
+          header: this.streamHeaders(),
           connectTimeout: 15000,
           readTimeout: 0
         });
@@ -438,7 +468,7 @@ export class ApiClient {
         req.off('dataReceive');
         req.destroy();
       }
-      if (this.streams[key]) {
+      if (this.streams.get(key) === true) {
         attempt += 1;
         const delay = Math.min(15000, 1000 * Math.pow(2, Math.min(attempt, 4)));
         await new Promise<void>((resolve) => setTimeout(resolve, delay));

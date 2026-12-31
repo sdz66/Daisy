@@ -9,7 +9,7 @@ struct DaisyApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(state)
-                .tint(.daisyBlue)
+                .tint(DaisyDS.accent)
                 .task { await state.bootstrap() }
         }
     }
@@ -18,37 +18,57 @@ struct DaisyApp: App {
 struct RootView: View {
     @EnvironmentObject var state: AppState
     var body: some View {
-        if state.loading {
-            VStack(spacing: 16) {
-                DaisyMark(size: 72)
-                ProgressView()
+        ZStack {
+            DaisyDS.background.ignoresSafeArea()
+            if state.loading {
+                // Same glass logo card as the web MobileWelcome header.
+                VStack(spacing: 20) {
+                    DaisyMark(size: 36)
+                        .frame(width: 64, height: 64)
+                        .daisyGlass(cornerRadius: DaisyDS.Radius.logoCard)
+                    ProgressView()
+                }
+            } else if state.me == nil {
+                LoginView()
+            } else {
+                MainTabView()
             }
-        } else if state.me == nil {
-            LoginView()
-        } else {
-            MainTabView()
         }
     }
 }
 
-/// Drawn daisy mark: blue petals, yellow core. No text-as-icon.
+/// Drawn daisy mark matching `webui/public/brand/daisy_mark.svg`:
+/// eight petals in the brand radial gradient, yellow-gradient core.
+/// Pass `petalColor` for the monochrome nav-icon variant
+/// (`webui/src/icons/nav.tsx` NavPrivateIcon: currentColor petals,
+/// alternating 1 / 0.72 opacity, yellow core with white ring).
 struct DaisyMark: View {
     var size: CGFloat = 44
+    var petalColor: Color? = nil
     var body: some View {
         ZStack {
             ForEach(0..<8, id: \.self) { i in
-                Ellipse()
-                    .fill(Color.daisyBlue.opacity(i % 2 == 0 ? 1 : 0.72))
-                    .frame(width: size * 0.24, height: size * 0.38)
-                    .offset(y: -size * 0.26)
+                petal(opacity: i % 2 == 0 ? 1 : 0.72)
+                    .frame(width: size * 0.225, height: size * 0.342)
+                    .offset(y: -size * 0.233)
                     .rotationEffect(.degrees(Double(i) * 45))
             }
-            Circle().fill(Color.daisyYellow)
-                .frame(width: size * 0.3, height: size * 0.3)
-                .overlay(Circle().stroke(.white, lineWidth: size * 0.03))
+            Circle()
+                .fill(DaisyDS.coreGradient)
+                .frame(width: size * 0.328, height: size * 0.328)
+                .overlay(Circle().stroke(.white, lineWidth: max(1, size * 0.046)))
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private func petal(opacity: Double) -> some View {
+        if let petalColor {
+            Ellipse().fill(petalColor.opacity(opacity))
+        } else {
+            Ellipse().fill(DaisyDS.petalGradient).opacity(opacity == 1 ? 1 : 0.9)
+        }
     }
 }
 
@@ -72,23 +92,11 @@ final class PushAppDelegate: NSObject, UIApplicationDelegate, UNUserNotification
     }
 }
 
-/// Liquid Glass on iOS 26+, system material fallback on earlier systems.
-/// Glass is reserved for the navigation/control layer, never content cards.
-struct GlassBarModifier: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.glassEffect(.regular.interactive(), in: Capsule())
-        } else {
-            content
-                .background(.ultraThinMaterial, in: Capsule())
-                .overlay(Capsule().stroke(Color.primary.opacity(0.12), lineWidth: 0.5))
-                .shadow(color: .black.opacity(0.12), radius: 16, y: 6)
-        }
-    }
-}
-
 extension View {
-    func glassBar() -> some View { modifier(GlassBarModifier()) }
+    /// Floating glass pill bar (kept for existing call sites; see DesignSystem).
+    func glassBar() -> some View {
+        daisyGlass(cornerRadius: DaisyDS.Radius.pill, interactive: true)
+    }
     /// HIG minimum 44x44pt hit target for icon-only controls.
     func iconHitTarget() -> some View {
         frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())

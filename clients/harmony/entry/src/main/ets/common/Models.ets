@@ -162,18 +162,29 @@ export function mimeForName(name: string): string {
   const lower = name.toLowerCase();
   const dot = lower.lastIndexOf('.');
   const ext = dot >= 0 ? lower.substring(dot + 1) : '';
-  const table: Record<string, string> = {
-    png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg',
-    gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml',
-    bmp: 'image/bmp', html: 'text/html', htm: 'text/html',
-    pdf: 'application/pdf', md: 'text/markdown', csv: 'text/csv',
-    tsv: 'text/tab-separated-values', txt: 'text/plain',
-    json: 'application/json', mp3: 'audio/mpeg', wav: 'audio/wav',
-    ogg: 'audio/ogg', m4a: 'audio/mp4', webm: 'audio/webm',
-    mp4: 'video/mp4', mov: 'video/quicktime'
-  };
-  const mime = table[ext];
-  return mime !== undefined ? mime : 'application/octet-stream';
+  switch (ext) {
+    case 'png': return 'image/png';
+    case 'jpg': case 'jpeg': return 'image/jpeg';
+    case 'gif': return 'image/gif';
+    case 'webp': return 'image/webp';
+    case 'svg': return 'image/svg+xml';
+    case 'bmp': return 'image/bmp';
+    case 'html': case 'htm': return 'text/html';
+    case 'pdf': return 'application/pdf';
+    case 'md': return 'text/markdown';
+    case 'csv': return 'text/csv';
+    case 'tsv': return 'text/tab-separated-values';
+    case 'txt': return 'text/plain';
+    case 'json': return 'application/json';
+    case 'mp3': return 'audio/mpeg';
+    case 'wav': return 'audio/wav';
+    case 'ogg': return 'audio/ogg';
+    case 'm4a': return 'audio/mp4';
+    case 'webm': return 'audio/webm';
+    case 'mp4': return 'video/mp4';
+    case 'mov': return 'video/quicktime';
+    default: return 'application/octet-stream';
+  }
 }
 
 export function formatSize(size: number): string {

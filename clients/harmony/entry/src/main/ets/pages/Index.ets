@@ -27,22 +27,22 @@ const REACTION_EMOJIS: string[] = ['👍', '❤️', '😂', '🎉', '👀', '�
 /** Drawn daisy flower mark: blue petals, yellow core. No text icons. */
 @Component
 struct DaisyMark {
-  @Prop size: number = 28;
+  @Prop markSize: number = 28;
 
   build() {
     Stack() {
       ForEach([0, 60, 120, 180, 240, 300], (deg: number) => {
-        Circle({ width: this.size * 0.42, height: this.size * 0.42 })
+        Circle({ width: this.markSize * 0.42, height: this.markSize * 0.42 })
           .fill(BLUE_LIGHT)
           .offset({
-            x: Math.cos(deg * Math.PI / 180) * this.size * 0.28,
-            y: Math.sin(deg * Math.PI / 180) * this.size * 0.28
+            x: Math.cos(deg * Math.PI / 180) * this.markSize * 0.28,
+            y: Math.sin(deg * Math.PI / 180) * this.markSize * 0.28
           })
       })
-      Circle({ width: this.size * 0.4, height: this.size * 0.4 }).fill(YELLOW)
+      Circle({ width: this.markSize * 0.4, height: this.markSize * 0.4 }).fill(YELLOW)
     }
-    .width(this.size)
-    .height(this.size)
+    .width(this.markSize)
+    .height(this.markSize)
   }
 }
 
@@ -54,7 +54,7 @@ struct TabIcon {
 
   build() {
     if (this.kind === 0) {
-      DaisyMark({ size: 28 }).opacity(this.active ? 1 : 0.45)
+      DaisyMark({ markSize: 28 }).opacity(this.active ? 1 : 0.45)
     } else if (this.kind === 1) {
       Stack() {
         Rect({ width: 20, height: 15 }).fill(this.active ? BLUE : MUTED)
@@ -688,9 +688,12 @@ struct Index {
       this.me = await ApiClient.shared.uploadAvatar(data,
         mimeForName(this.nameFromUri(uri)));
       if (this.me !== null) {
-        const next: Record<string, string> = JSON.parse(
-          JSON.stringify(this.avatarPaths)) as Record<string, string>;
-        delete next[`${this.me.id}`];
+        const next: Record<string, string> = {};
+        for (const key of Object.keys(this.avatarPaths)) {
+          if (key !== `${this.me.id}`) {
+            next[key] = this.avatarPaths[key];
+          }
+        }
         this.avatarPaths = next;
         this.fetchAvatar(this.me.id);
         this.refreshRooms();
@@ -1014,7 +1017,7 @@ struct Index {
   @Builder
   loginPage() {
     Column({ space: 14 }) {
-      DaisyMark({ size: 76 })
+      DaisyMark({ markSize: 76 })
       Text('daisy').fontSize(30).fontWeight(FontWeight.Bold).fontColor(INK)
       Text('和 daisy 私聊、群聊，工具技能随手开关')
         .fontSize(14).fontColor(MUTED)
@@ -1055,7 +1058,7 @@ struct Index {
   avatarView(userId: number, name: string, hasAvatar: boolean, size: number) {
     Stack() {
       if (name === 'daisy') {
-        DaisyMark({ size: size })
+        DaisyMark({ markSize: size })
       } else if (hasAvatar && this.avatarPaths[`${userId}`] !== undefined) {
         Image(this.avatarPaths[`${userId}`])
           .width(size).height(size).borderRadius(size / 2)
@@ -1310,7 +1313,7 @@ struct Index {
 
       if (isHome && this.messages.length === 0) {
         Column({ space: 10 }) {
-          DaisyMark({ size: 64 })
+          DaisyMark({ markSize: 64 })
           Text(`你好，${this.me?.display_name ?? ''}`).fontSize(20)
             .fontWeight(FontWeight.Bold).fontColor(INK)
           Text('今天想完成什么？').fontSize(15).fontColor(MUTED)
@@ -1540,7 +1543,7 @@ struct Index {
                     Circle({ width: 12, height: 12 }).fill($r('app.color.online'))
                   }
                 } else {
-                  DaisyMark({ size: 46 })
+                  DaisyMark({ markSize: 46 })
                 }
               }.width(46).height(46)
               Column({ space: 3 }) {
@@ -2125,7 +2128,7 @@ struct Index {
     Stack({ alignContent: Alignment.Bottom }) {
       if (this.loading && this.me === null) {
         Column({ space: 14 }) {
-          DaisyMark({ size: 64 })
+          DaisyMark({ markSize: 64 })
           LoadingProgress().width(36).height(36).color(BLUE)
         }
         .width('100%').height('100%')
@@ -2139,7 +2142,7 @@ struct Index {
           this.roomPage(this.openRoom, true)
         } else {
           Column({ space: 12 }) {
-            DaisyMark({ size: 72 })
+            DaisyMark({ markSize: 72 })
             Text(`你好，${this.me.display_name}`).fontSize(20)
               .fontWeight(FontWeight.Bold).fontColor(INK)
             Button('开始私聊').backgroundColor(BLUE).fontColor($r('app.color.on_brand'))
