@@ -1,4 +1,5 @@
 import Foundation
+import Security
 
 enum APIError: LocalizedError {
     case http(Int, String)
@@ -23,9 +24,10 @@ final class APIClient {
         return URL(string: raw.trimmingCharacters(in: CharacterSet(charactersIn: "/ ")))
             ?? URL(string: "https://daisy-shan.duckdns.org")!
     }
+    /// Bearer token lives in the Keychain, never UserDefaults.
     var token: String? {
-        get { UserDefaults.standard.string(forKey: "daisy.token") }
-        set { UserDefaults.standard.set(newValue, forKey: "daisy.token") }
+        get { KeychainStore.read() }
+        set { KeychainStore.write(newValue) }
     }
 
     private func request<T: Decodable>(_ path: String, method: String = "GET",
@@ -234,5 +236,42 @@ final class APIClient {
             }
             try? await Task.sleep(nanoseconds: 3_000_000_000)
         }
+    }
+}
+
+enum KeychainStore {
+    private static let service = "com.daisy.ios"
+    private static let account = "daisy.token"
+    static func read() -> String? {
+        // One-time migration from the old UserDefaults location.
+        if let legacy = UserDefaults.standard.string(forKey: account) {
+            write(legacy)
+            UserDefaults.standard.removeObject(forKey: account)
+            return legacy
+        }
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne,
+        ]
+        var item: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
+              let data = item as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+    static func write(_ value: String?) {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+        ]
+        SecItemDelete(query as CFDictionary)
+        guard let value, let data = value.data(using: .utf8) else { return }
+        var attrs = query
+        attrs[kSecValueData as String] = data
+        attrs[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+        SecItemAdd(attrs as CFDictionary, nil)
     }
 }

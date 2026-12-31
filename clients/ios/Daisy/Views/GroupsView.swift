@@ -32,7 +32,7 @@ struct GroupsView: View {
                             if room.mentioned == true && room.unread > 0 {
                                 Text("@我").font(.caption.bold()).foregroundStyle(.white)
                                     .padding(.horizontal, 6).padding(.vertical, 2)
-                                    .background(Color.orange, in: Capsule())
+                                    .background(Color.daisyBlue, in: Capsule())
                             }
                             if room.unread > 0 {
                                 Text("\(room.unread)").font(.caption.bold()).foregroundStyle(.white)
@@ -52,8 +52,9 @@ struct GroupsView: View {
                         Button { showJoin = true } label: { Label("邀请码加入", systemImage: "ticket.fill") }
                         Button { showDmPicker = true } label: { Label("悄悄话", systemImage: "person.fill") }
                     } label: {
-                        Image(systemName: "plus.circle.fill").font(.system(size: 22))
+                        Image(systemName: "plus.circle.fill").font(.title3).iconHitTarget()
                     }
+                    .accessibilityLabel("新建聊天")
                 }
             }
             .refreshable { await state.refreshRooms() }

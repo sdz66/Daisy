@@ -20,13 +20,16 @@ struct LoginView: View {
                     .font(.subheadline).foregroundStyle(.secondary)
                 VStack(spacing: 12) {
                     TextField("服务器地址", text: $serverURL)
-                        .textContentType(.URL).autocapitalization(.none).autocorrectionDisabled()
+                        .textContentType(.URL).keyboardType(.URL).autocapitalization(.none).autocorrectionDisabled()
                     TextField("用户名", text: $username)
+                        .textContentType(.username)
                         .autocapitalization(.none).autocorrectionDisabled()
                     if registering {
                         TextField("显示名", text: $displayName)
                     }
                     SecureField("密码", text: $password)
+                        .textContentType(registering ? .newPassword : .password)
+                        .onSubmit { Task { await submit() } }
                 }
                 .textFieldStyle(.roundedBorder)
                 if let error {

@@ -1,5 +1,6 @@
 import SwiftUI
 import PhotosUI
+import UserNotifications
 
 struct SettingsView: View {
     @EnvironmentObject var state: AppState
@@ -22,7 +23,7 @@ struct SettingsView: View {
                             Circle().fill(Color.daisyBlue)
                                 .frame(width: 56, height: 56)
                                 .overlay(Image(systemName: "person.fill").foregroundStyle(.white)
-                                    .font(.system(size: 24)))
+                                    .font(.title2))
                         }
                         VStack(alignment: .leading) {
                             Text(state.me?.displayName ?? "").font(.headline)
@@ -49,6 +50,21 @@ struct SettingsView: View {
                     TextField("后端地址", text: $serverURL)
                         .autocapitalization(.none).autocorrectionDisabled()
                     Text("改地址后重新登录生效").font(.footnote).foregroundStyle(.secondary)
+                }
+                Section("通知") {
+                    Button("开启推送通知") {
+                        Task {
+                            let center = UNUserNotificationCenter.current()
+                            if (try? await center.requestAuthorization(
+                                options: [.alert, .sound, .badge])) == true {
+                                await MainActor.run {
+                                    UIApplication.shared.registerForRemoteNotifications()
+                                }
+                            }
+                        }
+                    }
+                    Text("后端推送接入后，新消息会通过 APNs 提醒。")
+                        .font(.footnote).foregroundStyle(.secondary)
                 }
                 Section {
                     Button("退出登录", role: .destructive) { confirmLogout = true }

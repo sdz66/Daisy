@@ -39,9 +39,7 @@ struct MainTabView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .background(.ultraThinMaterial, in: Capsule())
-            .overlay(Capsule().stroke(.white.opacity(0.35), lineWidth: 0.5))
-            .shadow(color: .black.opacity(0.12), radius: 16, y: 6)
+            .glassBar()
             .padding(.horizontal, 16)
             .padding(.bottom, 8)
         }
@@ -57,12 +55,12 @@ struct MainTabView: View {
                             .opacity(tab == index ? 1 : 0.55)
                     } else {
                         Image(systemName: icon)
-                            .font(.system(size: 24))
+                            .font(.title2)
                             .foregroundStyle(tab == index ? Color.daisyBlue : Color.secondary)
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 6)
+                .frame(minHeight: 44)
                 .background(tab == index ? Color.daisyBlue.opacity(0.14) : .clear, in: Capsule())
                 if badge > 0 {
                     Text(badge > 99 ? "99+" : "\(badge)")
@@ -73,6 +71,7 @@ struct MainTabView: View {
                 }
             }
         }
-        .accessibilityLabel(label)
+        .accessibilityLabel(badge > 0 ? "\(label)，\(badge) 条未读" : label)
+        .accessibilityAddTraits(tab == index ? [.isSelected] : [])
     }
 }

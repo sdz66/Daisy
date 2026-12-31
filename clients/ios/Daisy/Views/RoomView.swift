@@ -6,6 +6,8 @@ import UniformTypeIdentifiers
 struct RoomView: View {
     @EnvironmentObject var state: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var micDenied = false
     let room: GcRoom
     var isHome = false
     @State private var messages: [GcMessage] = []
@@ -128,6 +130,14 @@ struct RoomView: View {
         .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.item]) { result in
             if case .success(let url) = result { uploadPickedFile(url) }
         }
+        .alert("需要麦克风权限", isPresented: $micDenied) {
+            Button("去设置") {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
+            }
+            Button("取消", role: .cancel) {}
+        } message: { Text("在系统设置里允许 daisy 使用麦克风，才能录语音消息。") }
         .onChange(of: photo) { item in
             guard let item else { return }
             Task {
@@ -158,9 +168,11 @@ struct RoomView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            Button { showSearch = true } label: { Image(systemName: "magnifyingglass") }
+            Button { showSearch = true } label: { Image(systemName: "magnifyingglass").iconHitTarget() }
+                .accessibilityLabel("搜索聊天记录")
             if room.kind == "group" {
-                Button { showManage = true } label: { Image(systemName: "ellipsis.circle") }
+                Button { showManage = true } label: { Image(systemName: "ellipsis.circle").iconHitTarget() }
+                    .accessibilityLabel("群管理")
             }
         }
         .padding(.horizontal, 16).padding(.vertical, 10)
@@ -205,7 +217,8 @@ struct RoomView: View {
             }
             .onChange(of: messages.count) { _ in
                 if let last = messages.last {
-                    withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
+                    if reduceMotion { proxy.scrollTo(last.id, anchor: .bottom) }
+                    else { withAnimation { proxy.scrollTo(last.id, anchor: .bottom) } }
                 }
             }
         }
@@ -214,14 +227,16 @@ struct RoomView: View {
     private var composer: some View {
         HStack(spacing: 10) {
             PhotosPicker(selection: $photo, matching: .images) {
-                Image(systemName: "photo").font(.system(size: 20))
+                Image(systemName: "photo").font(.title3).iconHitTarget()
             }
+            .accessibilityLabel("发送图片")
             Button { showFileImporter = true } label: {
-                Image(systemName: "paperclip").font(.system(size: 20))
+                Image(systemName: "paperclip").font(.title3).iconHitTarget()
             }
+            .accessibilityLabel("发送文件")
             Button { toggleRecording() } label: {
                 Image(systemName: recording ? "stop.circle.fill" : "mic.circle")
-                    .font(.system(size: 24))
+                    .font(.title2).iconHitTarget()
                     .foregroundStyle(recording ? .red : Color.daisyBlue)
             }
             .accessibilityLabel(recording ? "点击停止并发送" : "语音消息")
@@ -231,8 +246,9 @@ struct RoomView: View {
                 .padding(.horizontal, 12).padding(.vertical, 9)
                 .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20))
             Button { Task { await send() } } label: {
-                Image(systemName: "arrow.up.circle.fill").font(.system(size: 30))
+                Image(systemName: "arrow.up.circle.fill").font(.largeTitle).iconHitTarget()
             }
+            .accessibilityLabel("发送")
             .disabled(sending || draft.trimmingCharacters(in: .whitespaces).isEmpty)
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
@@ -340,6 +356,7 @@ struct RoomView: View {
             let message = try await APIClient.shared.send(
                 roomId: room.id, content: text, replyToId: replyTo?.id)
             draft = ""; replyTo = nil
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
             append(message)
             try? await Task.sleep(nanoseconds: 2_500_000_000)
             if let fresh = try? await APIClient.shared.messages(roomId: room.id, after: messages.last?.id) {
@@ -390,8 +407,18 @@ struct RoomView: View {
             }
             return
         }
-        AVAudioSession.sharedInstance().requestRecordPermission { granted in
-            guard granted else { return }
+        let requestPermission: (@escaping (Bool) -> Void) -> Void = { handler in
+            if #available(iOS 17.0, *) {
+                AVAudioApplication.requestRecordPermission(completionHandler: handler)
+            } else {
+                AVAudioSession.sharedInstance().requestRecordPermission(handler)
+            }
+        }
+        requestPermission { granted in
+            guard granted else {
+                DispatchQueue.main.async { micDenied = true }
+                return
+            }
             DispatchQueue.main.async {
                 do {
                     let session = AVAudioSession.sharedInstance()
@@ -444,7 +471,7 @@ struct MessageRow: View {
                 } else {
                     Circle().fill(Color.daisyBlue)
                         .frame(width: 30, height: 30)
-                        .overlay(Image(systemName: "person.fill").foregroundStyle(.white).font(.system(size: 14)))
+                        .overlay(Image(systemName: "person.fill").foregroundStyle(.white).font(.caption))
                 }
             }
             VStack(alignment: mine ? .trailing : .leading, spacing: 6) {
@@ -476,7 +503,7 @@ struct MessageRow: View {
                             Label(link.name, systemImage: "eye.fill")
                                 .font(.footnote.bold())
                                 .padding(.horizontal, 12).padding(.vertical, 8)
-                                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+                                .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
                         }
                     }
                     if let file = message.file { fileView(file) }
@@ -503,6 +530,11 @@ struct MessageRow: View {
                 }
             }
             if !mine { Spacer(minLength: 48) }
+        }
+        .accessibilityActions {
+            Button("引用") { onReply() }
+            Button("复制") { UIPasteboard.general.string = message.displayText }
+            if mine { Button("撤回") { onRecall() } }
         }
         .contextMenu {
             Button { onReply() } label: { Label("引用", systemImage: "arrowshape.turn.up.left") }
@@ -539,13 +571,13 @@ struct MessageRow: View {
                       systemImage: playing ? "pause.circle.fill" : "play.circle.fill")
                     .font(.footnote.bold())
                     .padding(.horizontal, 12).padding(.vertical, 8)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+                    .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
             }
         } else {
             Label("\(file.name) · \(max(1, file.size / 1024)) KB", systemImage: "doc.fill")
                 .font(.footnote)
                 .padding(.horizontal, 12).padding(.vertical, 8)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+                .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
         }
     }
 
@@ -573,6 +605,8 @@ struct MessageRow: View {
 struct SearchView: View {
     let roomId: Int
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var micDenied = false
     @State private var query = ""
     @State private var results: [GcMessage] = []
     @State private var searched = false
@@ -613,6 +647,8 @@ struct SearchView: View {
 struct RoomManageView: View {
     @EnvironmentObject var state: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var micDenied = false
     let room: GcRoom
     @Binding var title: String
     @Binding var announcement: String
