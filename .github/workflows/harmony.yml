@@ -1,0 +1,53 @@
+name: HarmonyOS HAP
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ["harmony-v*"]
+    paths:
+      - "clients/harmony/**"
+      - ".github/workflows/harmony.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-hap:
+    name: Build unsigned HAP
+    runs-on: ubuntu-latest
+    container: ghcr.io/dalongzhuazi/harmonyos-ci:api24
+    defaults:
+      run:
+        shell: bash
+        working-directory: clients/harmony
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: ohpm install --all
+
+      - name: Build HAP (unsigned)
+        run: hvigorw assembleHap --mode module -p product=default -p buildMode=debug --no-daemon
+
+      - name: Collect HAP
+        run: |
+          mkdir -p dist
+          cp entry/build/default/outputs/default/*.hap dist/
+          ls -lh dist
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: daisy-harmony-hap
+          path: clients/harmony/dist/*.hap
+          if-no-files-found: error
+
+      - name: Publish release (tag only)
+        if: startsWith(github.ref, 'refs/tags/harmony-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: clients/harmony/dist/*.hap
+          body: |
+            Unsigned HAP built by GitHub Actions (HarmonyOS API 24).
+            Unsigned HAPs cannot be installed directly; sign with a Huawei developer debug/release certificate and profile first.
