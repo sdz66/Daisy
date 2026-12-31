@@ -1,7 +1,9 @@
 package com.daisy.app.ui
 
 import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,6 +22,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -53,8 +56,9 @@ fun SettingsScreen(state: AppState) {
         if (displayName.isEmpty()) displayName = me?.displayName ?: ""
     }
 
+    // System photo picker (Android 13+): no storage permission needed.
     val avatarLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent(),
+        ActivityResultContracts.PickVisualMedia(),
     ) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
@@ -111,7 +115,13 @@ fun SettingsScreen(state: AppState) {
                 )
             }
             OutlinedButton(
-                onClick = { avatarLauncher.launch("image/*") },
+                onClick = {
+                    avatarLauncher.launch(
+                        PickVisualMediaRequest(
+                            ActivityResultContracts.PickVisualMedia.ImageOnly,
+                        ),
+                    )
+                },
                 shape = RoundedCornerShape(50),
             ) {
                 DrawnIcon(DaisyIcon.Camera, MaterialTheme.colorScheme.primary, size = 18.dp)
@@ -148,6 +158,28 @@ fun SettingsScreen(state: AppState) {
                 Spacer(Modifier.width(6.dp))
             }
             Text(if (saved) "已保存" else "保存姓名")
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Spacer(Modifier.height(30.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "Material You 动态取色",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        "跟随壁纸生成配色；关掉用 daisy 品牌色。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = state.dynamicColor,
+                    onCheckedChange = { state.setDynamicColor(it) },
+                )
+            }
         }
 
         Spacer(Modifier.height(30.dp))

@@ -64,6 +64,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -144,6 +146,7 @@ fun RoomScreen(
     var searchOpen by remember { mutableStateOf(false) }
     var settingsOpen by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
+    var showMicRationale by remember { mutableStateOf(false) }
     var highlightId by remember { mutableStateOf<Int?>(null) }
     var titleOverride by remember(room.id) { mutableStateOf<String?>(null) }
     var announcementOverride by remember(room.id) { mutableStateOf<String?>(null) }
@@ -389,6 +392,11 @@ fun RoomScreen(
         ) == PackageManager.PERMISSION_GRANTED
         if (granted) {
             startRecording()
+        } else if ((context as? android.app.Activity)
+                ?.shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO) == true
+        ) {
+            // Previously denied: explain why before asking again.
+            showMicRationale = true
         } else {
             micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
         }
@@ -662,7 +670,7 @@ fun RoomScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (onBack != null) {
-                IconButton(onClick = onBack) {
+                IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = "返回" }) {
                     DrawnIcon(DaisyIcon.Back, MaterialTheme.colorScheme.onSurface, size = 24.dp)
                 }
             } else {
@@ -707,7 +715,7 @@ fun RoomScreen(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            IconButton(onClick = { searchOpen = true }) {
+            IconButton(onClick = { searchOpen = true }, modifier = Modifier.semantics { contentDescription = "搜索消息" }) {
                 DrawnIcon(
                     DaisyIcon.Search,
                     MaterialTheme.colorScheme.onSurfaceVariant,
@@ -733,7 +741,7 @@ fun RoomScreen(
                 ) {
                     DrawnIcon(DaisyIcon.Ticket, MaterialTheme.colorScheme.primary, size = 24.dp)
                 }
-                IconButton(onClick = { settingsOpen = true }) {
+                IconButton(onClick = { settingsOpen = true }, modifier = Modifier.semantics { contentDescription = "群设置" }) {
                     DrawnIcon(
                         DaisyIcon.Gear,
                         MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1020,7 +1028,7 @@ fun RoomScreen(
                 .padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = { attachLauncher.launch("*/*") }) {
+            IconButton(onClick = { attachLauncher.launch("*/*") }, modifier = Modifier.semantics { contentDescription = "添加附件" }) {
                 DrawnIcon(
                     DaisyIcon.Paperclip,
                     MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1038,7 +1046,7 @@ fun RoomScreen(
                     DrawnIcon(DaisyIcon.At, MaterialTheme.colorScheme.primary, size = 24.dp)
                 }
             }
-            IconButton(onClick = { toggleRecording() }) {
+            IconButton(onClick = { toggleRecording() }, modifier = Modifier.semantics { contentDescription = if (recording) "停止录音并发送" else "语音消息" }) {
                 DrawnIcon(
                     DaisyIcon.Mic,
                     if (recording) MaterialTheme.colorScheme.error
@@ -1060,13 +1068,14 @@ fun RoomScreen(
             val canSend = draft.isNotBlank() && !sending
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .background(
                         if (canSend) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.surfaceVariant,
                     )
-                    .clickable(enabled = canSend) { sendText(draft) },
+                    .clickable(enabled = canSend) { sendText(draft) }
+                    .semantics { contentDescription = "发送" },
                 contentAlignment = Alignment.Center,
             ) {
                 if (sending) {
@@ -1085,6 +1094,25 @@ fun RoomScreen(
                 }
             }
         }
+    }
+
+    if (showMicRationale) {
+        AlertDialog(
+            onDismissRequest = { showMicRationale = false },
+            title = { Text("需要麦克风权限") },
+            text = { Text("语音消息需要用麦克风录音，只在你点录音时使用。") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showMicRationale = false
+                        micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                    },
+                ) { Text("去授权") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showMicRationale = false }) { Text("取消") }
+            },
+        )
     }
 
     preview?.let { target ->

@@ -2,6 +2,14 @@ package com.daisy.app
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -25,8 +33,14 @@ class ApiException(val code: Int, message: String) : Exception(message)
  *    SSE at /gc-api/api/events for realtime messages.
  */
 class ApiClient(context: Context) {
+    private val appContext: Context = context.applicationContext
     private val prefs: SharedPreferences =
-        context.applicationContext.getSharedPreferences("daisy", Context.MODE_PRIVATE)
+        appContext.getSharedPreferences("daisy", Context.MODE_PRIVATE)
+
+    /** Material You dynamic color (Android 12+), user-toggleable in Settings. */
+    var dynamicColor: Boolean
+        get() = prefs.getBoolean(KEY_DYNAMIC_COLOR, true)
+        set(value) { prefs.edit().putBoolean(KEY_DYNAMIC_COLOR, value).apply() }
 
     var serverUrl: String
         get() = (prefs.getString(KEY_SERVER, DEFAULT_SERVER) ?: DEFAULT_SERVER)
@@ -35,13 +49,69 @@ class ApiClient(context: Context) {
             prefs.edit().putString(KEY_SERVER, value.trim().trimEnd('/')).apply()
         }
 
+    /**
+     * Session token, encrypted at rest with an Android Keystore AES-GCM key
+     * (the key never leaves the TEE/StrongBox). A legacy plaintext value is
+     * migrated on first read. Backup rules exclude this prefs file entirely.
+     */
     var token: String?
-        get() = prefs.getString(KEY_TOKEN, null)
+        get() {
+            val stored = prefs.getString(KEY_TOKEN, null) ?: return null
+            if (!stored.startsWith(ENC_PREFIX)) {
+                token = stored // migrate plaintext -> encrypted
+                return stored
+            }
+            return runCatching {
+                val raw = Base64.decode(stored.removePrefix(ENC_PREFIX), Base64.NO_WRAP)
+                val cipher = Cipher.getInstance(TRANSFORMATION)
+                cipher.init(
+                    Cipher.DECRYPT_MODE,
+                    keystoreKey(),
+                    GCMParameterSpec(GCM_TAG_BITS, raw.copyOfRange(0, GCM_IV_BYTES)),
+                )
+                String(cipher.doFinal(raw.copyOfRange(GCM_IV_BYTES, raw.size)), Charsets.UTF_8)
+            }.getOrNull()
+        }
         set(value) {
             val edit = prefs.edit()
-            if (value == null) edit.remove(KEY_TOKEN) else edit.putString(KEY_TOKEN, value)
+            if (value == null) {
+                edit.remove(KEY_TOKEN)
+            } else {
+                val encrypted = runCatching {
+                    val cipher = Cipher.getInstance(TRANSFORMATION)
+                    cipher.init(Cipher.ENCRYPT_MODE, keystoreKey())
+                    ENC_PREFIX + Base64.encodeToString(
+                        cipher.iv + cipher.doFinal(value.toByteArray(Charsets.UTF_8)),
+                        Base64.NO_WRAP,
+                    )
+                }.getOrNull()
+                // Keystore unavailable (rare OEM bug): fall back to plaintext
+                // rather than losing the session; backup exclusion still applies.
+                edit.putString(KEY_TOKEN, encrypted ?: value)
+            }
             edit.apply()
         }
+
+    private fun keystoreKey(): SecretKey {
+        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (keyStore.getEntry(KEY_ALIAS, null) as? KeyStore.SecretKeyEntry)?.let {
+            return it.secretKey
+        }
+        return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+            .apply {
+                init(
+                    KeyGenParameterSpec.Builder(
+                        KEY_ALIAS,
+                        KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
+                    )
+                        .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                        .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                        .setKeySize(256)
+                        .build(),
+                )
+            }
+            .generateKey()
+    }
 
     private fun gc(path: String) = "$serverUrl/gc-api$path"
 
@@ -394,6 +464,12 @@ class ApiClient(context: Context) {
         const val DEFAULT_SERVER = "https://daisy-shan.duckdns.org"
         private const val KEY_SERVER = "daisy.serverURL"
         private const val KEY_TOKEN = "daisy.token"
+        private const val KEY_DYNAMIC_COLOR = "daisy.dynamicColor"
+        private const val KEY_ALIAS = "daisy.token.key"
+        private const val ENC_PREFIX = "enc:v1:"
+        private const val TRANSFORMATION = "AES/GCM/NoPadding"
+        private const val GCM_IV_BYTES = 12
+        private const val GCM_TAG_BITS = 128
 
         fun encodeSegment(value: String): String =
             URLEncoder.encode(value, "UTF-8").replace("+", "%20")

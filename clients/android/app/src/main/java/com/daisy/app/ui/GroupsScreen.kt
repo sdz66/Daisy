@@ -33,6 +33,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.daisy.app.AppState
@@ -68,13 +70,13 @@ fun GroupsScreen(state: AppState, onOpenRoom: (GcRoom) -> Unit) {
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f),
             )
-            IconButton(onClick = { showDm = true }) {
+            IconButton(onClick = { showDm = true }, modifier = Modifier.semantics { contentDescription = "悄悄话" }) {
                 DrawnIcon(DaisyIcon.Person, MaterialTheme.colorScheme.primary, size = 25.dp)
             }
-            IconButton(onClick = { showJoin = true }) {
+            IconButton(onClick = { showJoin = true }, modifier = Modifier.semantics { contentDescription = "邀请码加入" }) {
                 DrawnIcon(DaisyIcon.Ticket, MaterialTheme.colorScheme.primary, size = 25.dp)
             }
-            IconButton(onClick = { showCreate = true }) {
+            IconButton(onClick = { showCreate = true }, modifier = Modifier.semantics { contentDescription = "建群" }) {
                 Box(
                     modifier = Modifier
                         .size(34.dp)

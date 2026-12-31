@@ -28,6 +28,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.daisy.app.AppState
@@ -92,7 +94,7 @@ fun ToolsScreen(state: AppState) {
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f),
             )
-            IconButton(onClick = { scope.launch { load() } }) {
+            IconButton(onClick = { scope.launch { load() } }, modifier = Modifier.semantics { contentDescription = "刷新" }) {
                 DrawnIcon(DaisyIcon.Refresh, MaterialTheme.colorScheme.primary, size = 23.dp)
             }
         }
@@ -211,6 +213,6 @@ private fun CapabilityRow(
             CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
             Spacer(Modifier.width(12.dp))
         }
-        Switch(checked = item.enabled, onCheckedChange = onToggle, enabled = !busy)
+        Switch(checked = item.enabled, onCheckedChange = onToggle, enabled = !busy, modifier = Modifier.semantics { contentDescription = item.name })
     }
 }

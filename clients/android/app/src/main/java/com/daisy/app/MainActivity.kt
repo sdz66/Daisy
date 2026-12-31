@@ -1,11 +1,23 @@
 package com.daisy.app
 
+import android.Manifest
+import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +30,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -55,11 +68,23 @@ import com.daisy.app.ui.SettingsScreen
 import com.daisy.app.ui.ToolsScreen
 
 class MainActivity : ComponentActivity() {
+    private var stateRef: AppState? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Edge-to-edge (enforced on Android 15+); insets handled via
+        // statusBarsPadding / navigationBarsPadding in the Compose tree.
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        val state = AppState(ApiClient(this))
+        Notifications.ensureChannel(this)
         setContent {
-            DaisyTheme {
+            // ViewModel: session + SSE survive rotation / config changes.
+            val state: AppState = viewModel(factory = AppStateFactory(this))
+            stateRef = state
+            DisposableEffect(state) {
+                handleIntent(intent, state)
+                onDispose { }
+            }
+            DaisyTheme(dynamicColor = state.dynamicColor) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
@@ -73,6 +98,30 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        stateRef?.let { handleIntent(intent, it) }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        stateRef?.foreground = true
+    }
+
+    override fun onStop() {
+        stateRef?.foreground = false
+        super.onStop()
+    }
+
+    private fun handleIntent(intent: Intent?, state: AppState) {
+        val roomId = intent?.getIntExtra(Notifications.EXTRA_ROOM_ID, -1) ?: -1
+        if (roomId > 0) {
+            state.pendingRoomId = roomId
+            Notifications.cancelRoom(this, roomId)
         }
     }
 }
@@ -113,18 +162,68 @@ private fun RootScreen(state: AppState) {
  */
 @Composable
 private fun MainTabScreen(state: AppState) {
-    var tab by remember { mutableIntStateOf(0) }
-    var openRoomId by remember { mutableStateOf<Int?>(null) }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var openRoomId by rememberSaveable { mutableStateOf<Int?>(null) }
     val openRoom = state.rooms.firstOrNull { it.id == openRoomId }
+
+    // Notification deep link.
+    LaunchedEffect(state.pendingRoomId, state.rooms) {
+        val target = state.pendingRoomId ?: return@LaunchedEffect
+        if (state.rooms.any { it.id == target }) {
+            tab = 1
+            openRoomId = target
+            state.pendingRoomId = null
+        }
+    }
+
+    // Contextual POST_NOTIFICATIONS request (Android 13+): after login,
+    // with rationale, never on first launch before sign-in.
+    val context = LocalContext.current
+    var showNotifRationale by rememberSaveable { mutableStateOf(false) }
+    val notifLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { }
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !Notifications.permissionGranted(context)
+        ) {
+            showNotifRationale = true
+        }
+    }
+    if (showNotifRationale) {
+        AlertDialog(
+            onDismissRequest = { showNotifRationale = false },
+            title = { Text("开启新消息通知？") },
+            text = { Text("app 在后台时，新消息会通过系统通知提醒你。") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showNotifRationale = false
+                        notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    },
+                ) { Text("开启") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showNotifRationale = false }) { Text("暂不") }
+            },
+        )
+    }
 
     BackHandler(enabled = openRoom != null) { openRoomId = null }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        Column(
+        // Large-screen / foldable: cap content width and center it.
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(bottom = 76.dp),
+            contentAlignment = Alignment.TopCenter,
         ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 900.dp)
+                    .fillMaxSize(),
+            ) {
             when {
                 openRoom != null -> RoomScreen(
                     state = state,
@@ -171,6 +270,7 @@ private fun MainTabScreen(state: AppState) {
                 tab == 1 -> GroupsScreen(state) { room -> openRoomId = room.id }
                 tab == 2 -> ToolsScreen(state)
                 else -> SettingsScreen(state)
+            }
             }
         }
 
@@ -257,14 +357,19 @@ private fun TabButton(
 ) {
     Box(
         modifier = Modifier
-            .size(width = 62.dp, height = 44.dp)
+            // 48dp minimum touch target (Material accessibility guidance).
+            .size(width = 62.dp, height = 48.dp)
             .clip(RoundedCornerShape(50))
             .background(
                 if (selected) MaterialTheme.colorScheme.primaryContainer
                 else Color.Transparent,
             )
-            .clickable { onClick() }
-            .semantics { contentDescription = label },
+            .selectable(selected = selected, role = Role.Tab) { onClick() }
+            .semantics {
+                contentDescription =
+                    if (badge > 0) "$label，$badge 条未读" else label
+                this.selected = selected
+            },
         contentAlignment = Alignment.Center,
     ) {
         icon(selected)

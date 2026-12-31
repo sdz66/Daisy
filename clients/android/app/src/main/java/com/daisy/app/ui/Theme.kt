@@ -1,7 +1,11 @@
 package com.daisy.app.ui
 
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -37,8 +41,21 @@ private val DarkColors = darkColorScheme(
     onSurfaceVariant = Color(0xFFB9C9D8),
 )
 
+/**
+ * Material 3 theme. On Android 12+ (API 31) Material You dynamic color
+ * (derived from the user's wallpaper) is used when [dynamicColor] is on;
+ * below that, or when the user turns it off in Settings, the daisy brand
+ * scheme is the fallback, per the official Compose theming guidance.
+ */
 @Composable
-fun DaisyTheme(content: @Composable () -> Unit) {
-    val colors = if (isSystemInDarkTheme()) DarkColors else LightColors
+fun DaisyTheme(dynamicColor: Boolean = true, content: @Composable () -> Unit) {
+    val dark = isSystemInDarkTheme()
+    val context = LocalContext.current
+    val colors = when {
+        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+            if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        dark -> DarkColors
+        else -> LightColors
+    }
     MaterialTheme(colorScheme = colors, content = content)
 }

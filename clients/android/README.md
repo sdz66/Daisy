@@ -16,6 +16,16 @@ Kotlin + Jetpack Compose 原生客户端，对接现有 daisy 后端，不需要
 - 聊天内预览：agent 发的 HTML 成品在气泡下用 WebView 内嵌渲染，可全屏展开；
   图片附件内嵌缩略图，文档/文本全屏预览。
 - 实时：SSE `/gc-api/api/events`（Bearer 鉴权）+ 8 秒轮询兜底补消息。
+- Android 原生特色（参照官方 Material 3 / Compose 文档）：
+  Material You 动态取色（Android 12+，设置里可关、回退品牌色）、
+  edge-to-edge 全面屏、预测性返回手势（`enableOnBackInvokedCallback`）、
+  后台新消息本地通知（通知渠道 + Android 13 运行时权限，点通知直达房间；
+  无 FCM，进程被杀后不推送）、系统照片选择器换头像（免存储权限）、
+  麦克风权限二次说明、主题图标 monochrome 层（Android 13+）、
+  Android 12+ SplashScreen、ViewModel 抗旋转、导航状态可恢复、
+  大屏/折叠屏内容限宽居中、无障碍（Tab 角色/选中态/未读播报、48dp 触控目标）。
+- 安全：会话 token 用 Android Keystore AES-GCM 加密落盘，
+  Auto Backup / 设备迁移均排除该 prefs 文件。
 
 ## 构建运行
 
