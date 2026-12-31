@@ -27,7 +27,7 @@ class AppState(val api: ApiClient, private val appContext: Context) : ViewModel(
     var dynamicColor by mutableStateOf(api.dynamicColor)
         private set
 
-    fun setDynamicColor(enabled: Boolean) {
+    fun updateDynamicColor(enabled: Boolean) {
         dynamicColor = enabled
         api.dynamicColor = enabled
     }

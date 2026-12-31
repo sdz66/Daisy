@@ -177,7 +177,7 @@ fun SettingsScreen(state: AppState) {
                 }
                 Switch(
                     checked = state.dynamicColor,
-                    onCheckedChange = { state.setDynamicColor(it) },
+                    onCheckedChange = { state.updateDynamicColor(it) },
                 )
             }
         }
