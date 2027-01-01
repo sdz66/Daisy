@@ -208,7 +208,7 @@ test("Apps MCP rows, runtime connections, AgentPluginDialog, MCP management, and
       await page.goto("/browser/fixture.html?case=apps");
       for (const theme of ["light", "dark"]) {
         await page.locator("html").evaluate((element, dark) => element.classList.toggle("dark", dark), theme === "dark");
-        for (const initials of ["NW", "TM"]) {
+        for (const initials of ["DW", "TM"]) {
           const icon = page.getByText(initials, { exact: true });
           await expect(icon).toBeVisible();
           const contrast = await icon.evaluate((element) => {

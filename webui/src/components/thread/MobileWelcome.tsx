@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 
+import { GlassBadge } from "@/components/liquid-glass/glass-badge";
 import { GlassCard } from "@/components/liquid-glass/glass-card";
 import { GlassLayer, GlassStyles } from "@/components/liquid-glass/glass-layer";
 import { FolderOpen, FullAccessIcon, RestrictedAccessIcon, Sparkles, Terminal, type IconComponent } from "@/icons";
@@ -44,9 +45,12 @@ export function MobileWelcome({ scope, onSuggestion }: MobileWelcomeProps) {
       </div>
 
       <div className="flex flex-col items-center gap-3">
-        <GlassCard surface="clear" className="flex h-16 w-16 items-center justify-center rounded-[1.25rem]">
-          <img src="/brand/daisy_mark.svg" alt="" className="h-9 w-9 shrink-0 select-none object-contain" draggable={false} />
-        </GlassCard>
+        <div className="relative">
+          <GlassCard surface="clear" className="flex h-16 w-16 items-center justify-center rounded-[1.25rem]">
+            <img src="/brand/daisy_mark.svg" alt="" className="h-9 w-9 shrink-0 select-none object-contain" draggable={false} />
+          </GlassCard>
+          <GlassBadge className="absolute -right-10 -top-2">daisy</GlassBadge>
+        </div>
         <div className="space-y-1">
           <h2 className="text-[1.375rem] font-semibold leading-7 tracking-[-0.01em] text-foreground">
             {t("mobileHome.greeting")}

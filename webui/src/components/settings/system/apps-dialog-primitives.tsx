@@ -342,6 +342,7 @@ export function AppsInventory(props: InventoryProps) {
           onClear={clear}
           aria-label={label}
           placeholder={tools ? t("settings.mcp.searchToolsPlaceholder", "Search tools") : label}
+          containerClassName="catalog-search"
           className="h-9 text-ui"
         />
         {tools && props.refresh}

@@ -11,6 +11,7 @@ export const CHANNEL_METADATA: Readonly<Record<string, ChannelMetadata>> = {
   discord: { owner: "discord", displayName: "Discord" },
   email: { owner: "email", displayName: "Email" },
   feishu: { owner: "feishu", displayName: "Feishu" },
+  groupchat: { owner: "groupchat", displayName: "GroupChat" },
   lark: { owner: "feishu", displayName: "Lark" },
   linear: { owner: "linear", displayName: "Linear" },
   matrix: { owner: "matrix", displayName: "Matrix" },

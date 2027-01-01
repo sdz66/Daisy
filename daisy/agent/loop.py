@@ -365,6 +365,7 @@ class AgentLoop:
             tools_config=config.tools,
             network_config=config.network,
             provider_snapshot_loader=provider_snapshot_loader,
+            providers_config=config.providers,
         )
         return loop
 

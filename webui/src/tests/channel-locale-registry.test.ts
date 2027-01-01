@@ -11,6 +11,7 @@ const expectedChannels = [
   "discord",
   "email",
   "feishu",
+  "groupchat",
   "linear",
   "matrix",
   "mattermost",
