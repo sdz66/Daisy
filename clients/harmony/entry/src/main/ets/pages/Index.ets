@@ -9,7 +9,8 @@ import { media } from '@kit.MediaKit';
 import { ApiClient } from '../common/ApiClient';
 import {
   displayText, formatClock, formatSize, GcCapabilities, GcEvent, GcFile, GcMember,
-  GcMessage, GcReplyTo, GcRoom, GcUser, mimeForName, previewKind, previewLinks
+  GcCapability, GcMessage, GcReaction, GcReplyTo, GcRoom, GcUser, mimeForName,
+  previewKind, previewLinks, PreviewLink
 } from '../common/Models';
 
 // Semantic color tokens: base/ = light, dark/ = dark (same names).
@@ -1164,7 +1165,7 @@ struct Index {
                 Text(displayText(msg.content)).fontSize(15).fontColor(INK)
                   .lineHeight(22)
               }
-              ForEach(previewLinks(msg.content), (link) => {
+              ForEach(previewLinks(msg.content), (link: PreviewLink) => {
                 Row({ space: 8 }) {
                   Text('▤').fontSize(18).fontColor(BLUE)
                   Column({ space: 1 }) {
@@ -1198,7 +1199,7 @@ struct Index {
             }))
           if (msg.reactions !== undefined && msg.reactions.length > 0) {
             Row({ space: 6 }) {
-              ForEach(msg.reactions, (reaction) => {
+              ForEach(msg.reactions, (reaction: GcReaction) => {
                 Button(`${reaction.emoji} ${reaction.count}`)
                   .fontSize(12).fontColor(INK)
                   .backgroundColor(this.me !== null &&
@@ -1611,7 +1612,7 @@ struct Index {
           if (this.caps !== null) {
             Text('工具').fontSize(16).fontWeight(FontWeight.Bold)
               .fontColor(INK).width('100%').padding({ left: 16, top: 8 })
-            ForEach(this.caps.tools, (cap) => {
+            ForEach(this.caps.tools, (cap: GcCapability) => {
               Row() {
                 Column({ space: 2 }) {
                   Text(cap.name).fontSize(15).fontColor(INK)
@@ -1627,7 +1628,7 @@ struct Index {
             })
             Text('技能').fontSize(16).fontWeight(FontWeight.Bold)
               .fontColor(INK).width('100%').padding({ left: 16, top: 8 })
-            ForEach(this.caps.skills, (cap) => {
+            ForEach(this.caps.skills, (cap: GcCapability) => {
               Row() {
                 Column({ space: 2 }) {
                   Text(cap.name).fontSize(15).fontColor(INK)

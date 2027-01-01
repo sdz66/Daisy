@@ -31,7 +31,7 @@ interface AnnouncementBody { announcement: string }
 interface EmojiBody { emoji: string }
 interface SendBody { content: string; client_msg_id: string; reply_to_id?: number }
 interface EmptyBody { }
-class HttpHeaders {
+interface HttpHeaders {
   'Authorization'?: string;
   'Content-Type'?: string;
   'Accept'?: string;
@@ -77,34 +77,35 @@ export class ApiClient {
   }
 
   private authHeaders(): HttpHeaders {
-    const headers = new HttpHeaders();
     if (this.token.length > 0) {
-      headers['Authorization'] = `Bearer ${this.token}`;
+      return typed<HttpHeaders>({ 'Authorization': `Bearer ${this.token}` });
     }
-    return headers;
+    return typed<HttpHeaders>({});
   }
 
-  private static contentHeaders(mime: string, filename: string): HttpHeaders {
-    const headers = new HttpHeaders();
-    headers['Content-Type'] = mime;
-    if (filename.length > 0) {
-      headers['X-Filename'] = filename;
+  private jsonHeaders(): HttpHeaders {
+    if (this.token.length > 0) {
+      return typed<HttpHeaders>({
+        'Authorization': `Bearer ${this.token}`,
+        'Content-Type': 'application/json'
+      });
     }
-    return headers;
+    return typed<HttpHeaders>({ 'Content-Type': 'application/json' });
   }
 
+
+  
   private streamHeaders(): HttpHeaders {
-    const headers = new HttpHeaders();
-    headers['Accept'] = 'text/event-stream';
-    headers['Authorization'] = `Bearer ${this.token}`;
-    return headers;
+    return typed<HttpHeaders>({
+      'Accept': 'text/event-stream',
+      'Authorization': `Bearer ${this.token}`
+    });
   }
 
   private async request<T>(path: string, method: http.RequestMethod = http.RequestMethod.GET,
     body?: Object): Promise<T> {
     const req = http.createHttp();
-    const headers = this.authHeaders();
-    headers['Content-Type'] = 'application/json';
+    const headers = this.jsonHeaders();
     try {
       const resp = await req.request(`${this.base()}/gc-api${path}`, {
         method: method,
@@ -137,11 +138,13 @@ export class ApiClient {
 
   /** POST a raw binary body (file upload / avatar), JSON response. */
   private async requestRaw<T>(path: string, data: ArrayBuffer,
-    headers: HttpHeaders): Promise<T> {
+    mime: string, filename: string): Promise<T> {
     const req = http.createHttp();
-    const merged = this.authHeaders();
-    merged['Content-Type'] = headers['Content-Type'];
-    merged['X-Filename'] = headers['X-Filename'];
+    const merged: HttpHeaders = typed<HttpHeaders>({
+      'Authorization': this.token.length > 0 ? `Bearer ${this.token}` : undefined,
+      'Content-Type': mime,
+      'X-Filename': filename.length > 0 ? filename : undefined
+    });
     try {
       const resp = await req.request(`${this.base()}/gc-api${path}`, {
         method: http.RequestMethod.POST,
@@ -247,8 +250,7 @@ export class ApiClient {
   }
 
   async uploadAvatar(data: ArrayBuffer, mime: string): Promise<GcUser> {
-    const resp = await this.requestRaw<UserResponse>('/api/me/avatar', data,
-      ApiClient.contentHeaders(mime, ''));
+    const resp = await this.requestRaw<UserResponse>('/api/me/avatar', data, mime, '');
     if (resp.user === undefined) {
       throw new Error('头像上传失败');
     }
@@ -323,7 +325,7 @@ export class ApiClient {
     data: ArrayBuffer): Promise<GcMessage> {
     const resp = await this.requestRaw<SendResponse>(
       `/api/rooms/${roomId}/files?name=${encodeURIComponent(name)}`, data,
-      ApiClient.contentHeaders(mime, encodeURIComponent(name)));
+      mime, encodeURIComponent(name));
     return resp.message;
   }
 
@@ -405,20 +407,20 @@ export class ApiClient {
    * onReconnect fires after a dropped stream is re-established so the
    * caller can catch up on missed messages, like the Web client.
    */
-  private streams: Record<string, boolean> = typed<EmptyBody>({});
+  private streams: Map<string, boolean> = new Map<string, boolean>();
 
   stopEvents(): void {
-    for (const key of this.streams.keys()) {
+    this.streams.forEach((value: boolean, key: string) => {
       this.streams.set(key, false);
-    }
+    });
   }
 
   stopRoomEvents(): void {
-    for (const key of this.streams.keys()) {
+    this.streams.forEach((value: boolean, key: string) => {
       if (key.startsWith('room-')) {
         this.streams.set(key, false);
       }
-    }
+    });
   }
 
   async streamEvents(path: string, key: string,
