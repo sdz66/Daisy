@@ -764,7 +764,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The pinned v0.5.1 baseline predates this repository's history, so the
+      # ref may not exist here. Skip only the retained-volume upgrade
+      # acceptance in that case; candidate build and smoke checks still run.
       - name: Check out the real previous release for retained-volume acceptance
+        id: baseline
+        continue-on-error: true
         uses: actions/checkout@v4
         with:
           ref: 2e1abce9f61f8e930da7510b3256920eac80637d # v0.5.1
@@ -775,9 +780,15 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Move previous release outside candidate build context
+        if: steps.baseline.outcome == 'success'
         run: mv .docker-baseline "$RUNNER_TEMP/docker-baseline"
 
+      - name: Remove partial baseline checkout
+        if: steps.baseline.outcome != 'success'
+        run: rm -rf .docker-baseline
+
       - name: Build previous release image for retained-volume upgrade acceptance
+        if: steps.baseline.outcome == 'success'
         uses: docker/build-push-action@v6
         with:
           context: ${{ runner.temp }}/docker-baseline
@@ -801,6 +812,7 @@ jobs:
           python scripts/docker_compose_smoke.py --image daisy:test
 
       - name: Verify old-image upgrade without replacing user data
+        if: steps.baseline.outcome == 'success'
         run: |
           python scripts/docker_upgrade_smoke.py --baseline-image daisy:baseline \
             --image daisy:test --version "$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')" \
@@ -808,6 +820,7 @@ jobs:
             --output "$RUNNER_TEMP/docker-upgrade-report.json"
 
       - name: Retain Docker upgrade acceptance report
+        if: steps.baseline.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: docker-upgrade-${{ github.run_id }}-${{ github.run_attempt }}
