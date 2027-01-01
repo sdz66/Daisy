@@ -1754,6 +1754,46 @@ class ModelScopeImageGenerationClient(ImageGenerationProvider):
         return images
 
 
+class SiliconFlowImageGenerationClient(ImageGenerationProvider):
+    provider_name = "siliconflow"
+    model_options = ("Kwai-Kolors/Kolors", "Tongyi-MAI/Z-Image-Turbo")
+    missing_key_message = "SiliconFlow API key is not configured. Set providers.siliconflow.apiKey."
+
+    def _default_base_url(self) -> str:
+        return "https://api.siliconflow.cn/v1"
+
+    async def generate(
+        self,
+        *,
+        prompt: str,
+        model: str,
+        reference_images: list[str] | None = None,
+        aspect_ratio: str | None = None,
+        image_size: str | None = None,
+    ) -> GeneratedImageResponse:
+        if not self.api_key:
+            raise ImageGenerationError(self.missing_key_message)
+        if reference_images:
+            raise ImageGenerationError(
+                "SiliconFlow image generation does not support reference images"
+            )
+        sizes = {"1:1": "1024x1024", "16:9": "1024x576", "9:16": "576x1024", "4:3": "1024x768", "3:4": "768x1024"}
+        size = image_size if image_size and "x" in image_size else sizes.get(aspect_ratio or "1:1", "1024x1024")
+        body: dict[str, Any] = {"model": model, "prompt": prompt, "image_size": size, "batch_size": 1}
+        body.update(self.extra_body)
+        headers = {"Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}"}
+        headers.update(self.extra_headers)
+        response = await self._post_generation("SiliconFlow", f"{self.api_base}/images/generations", headers=headers, body=body)
+        payload = response.json()
+        images: list[str] = []
+        for item in _as_json_objects(payload.get("images")):
+            url = item.get("url")
+            if isinstance(url, str) and url:
+                images.append(await _download_image_data_url(url, proxy=self.proxy))
+        return self._image_result(images, payload)
+
+
+register_image_gen_provider(SiliconFlowImageGenerationClient)
 register_image_gen_provider(AIHubMixImageGenerationClient)
 register_image_gen_provider(CodexImageGenerationClient)
 register_image_gen_provider(CustomImageGenerationClient)

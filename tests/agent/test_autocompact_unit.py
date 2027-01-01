@@ -8,8 +8,8 @@ import pytest
 from daisy.agent.autocompact import AutoCompact
 from daisy.config.live_settings import SettingsStore
 from daisy.config.schema import AgentDefaults
-from daisy.events import NO_EVENTS, ContextCompactionEvent, EventSink
 from daisy.daisy import Daisy
+from daisy.events import NO_EVENTS, ContextCompactionEvent, EventSink
 from daisy.providers.base import LLMProvider, LLMResponse
 from daisy.session.manager import Session, SessionManager
 

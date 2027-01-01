@@ -21,6 +21,7 @@ from daisy.agent.tools.cli_apps_config import CliAppsToolConfig
 from daisy.agent.tools.filesystem_config import FileToolsConfig
 from daisy.agent.tools.image_generation_config import ImageGenerationToolConfig
 from daisy.agent.tools.shell_config import ExecToolConfig
+from daisy.agent.tools.speech_config import SpeechToolConfig
 from daisy.agent.tools.web_config import (
     WebFetchConfig as WebFetchConfig,
 )
@@ -465,6 +466,7 @@ class ToolsConfig(Base):
     image_generation: ImageGenerationToolConfig = Field(
         default_factory=ImageGenerationToolConfig,
     )
+    speech: SpeechToolConfig = Field(default_factory=SpeechToolConfig)
     max_session_messages_per_minute: int = Field(default=6, ge=1)
     restrict_to_workspace: bool = False
     webui_allow_local_service_access: bool = Field(

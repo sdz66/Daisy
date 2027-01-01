@@ -22,6 +22,7 @@ class RuntimeImportBlocker(importlib.abc.MetaPathFinder):
             'daisy.agent.tools.filesystem_config',
             'daisy.agent.tools.image_generation_config',
             'daisy.agent.tools.shell_config',
+            'daisy.agent.tools.speech_config',
             'daisy.agent.tools.web_config',
         }
         if fullname in config_modules:
@@ -120,6 +121,7 @@ def test_public_tool_contracts_can_be_imported_without_agent_execution(boundary_
         ("filesystem", ("FileToolsConfig",)),
         ("image_generation", ("ImageGenerationToolConfig",)),
         ("shell", ("ExecToolConfig",)),
+        ("speech", ("SpeechToolConfig",)),
         ("web", ("WebSearchConfig", "WebFetchConfig", "WebToolsConfig")),
     ],
 )

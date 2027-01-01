@@ -24,6 +24,11 @@ from daisy.webui import settings_contracts as contracts
 from daisy.webui import settings_models as model_domain
 from daisy.webui import settings_system as system_domain
 from daisy.webui.cli_apps_api import cli_apps_action, cli_apps_payload
+from daisy.webui.daisy_features_api import (
+    daisy_feature_instance_target,
+    daisy_features_action,
+    daisy_features_payload,
+)
 from daisy.webui.http_utils import (
     case_insensitive_header,
     combined_list_header,
@@ -38,11 +43,6 @@ from daisy.webui.mcp_presets_api import (
     mcp_presets_settings_action,
 )
 from daisy.webui.mutation import MutationResult
-from daisy.webui.daisy_features_api import (
-    daisy_feature_instance_target,
-    daisy_features_action,
-    daisy_features_payload,
-)
 from daisy.webui.settings_api import (
     complete_oauth_provider,
     create_model_configuration,

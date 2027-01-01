@@ -43,6 +43,7 @@ _TOOL_CONFIG_MODULES = (
     "daisy.agent.tools.filesystem_config",
     "daisy.agent.tools.image_generation_config",
     "daisy.agent.tools.shell_config",
+    "daisy.agent.tools.speech_config",
     "daisy.agent.tools.web_config",
 )
 

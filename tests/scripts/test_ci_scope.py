@@ -126,6 +126,10 @@ def test_path_classification_policy_union_fixtures_and_worker_archive(tmp_path):
     fixture_cases = [
         (["docs/releasing.md", "ICONS.md", "webui/README.md", "webui/COMPONENTS.md"], set()),
         (["desktop/README.md", "desktop/README.zh-CN.md", "desktop/docs/setup.md"], set()),
+        (["clients/ios/Daisy/App.swift", "clients/android/app/build.gradle.kts",
+          "clients/harmony/entry/src/main/ets/pages/Index.ets",
+          ".github/workflows/ios.yml", ".github/workflows/android.yml",
+          ".github/workflows/harmony.yml"], set()),
         (["desktop/macos/App.swift"], {"python", "webui"}),
         (["desktop/windows/App.cs", "desktop/windows/window.css"], {"python", "webui"}),
         (["desktop/linux/main.py"], {"python", "webui"}),

@@ -149,6 +149,7 @@ def test_allowed_runtime_and_configuration_dependencies() -> None:
         "from daisy.agent.tools.filesystem_config import FileToolsConfig\n"
         "from daisy.agent.tools.image_generation_config import ImageGenerationToolConfig\n"
         "from daisy.agent.tools.shell_config import ExecToolConfig\n"
+        "from daisy.agent.tools.speech_config import SpeechToolConfig\n"
         "from daisy.agent.tools.web_config import WebToolsConfig\n"
     )
     assert find_violations(config_imports, "daisy.config.schema") == []

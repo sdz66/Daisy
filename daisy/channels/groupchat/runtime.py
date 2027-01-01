@@ -20,10 +20,10 @@ import mimetypes
 import re
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from urllib.parse import quote
 
-from aiohttp import web
+from aiohttp import BodyPartReader, web
 from pydantic import computed_field, field_validator
 
 from daisy.bus.events import OutboundMessage
@@ -616,7 +616,7 @@ class GroupChatChannel(BaseChannel):
             if not request.content_length:
                 return {}
             raise StoreError(400, "请求格式不对") from None
-        return data if isinstance(data, dict) else {}
+        return cast(dict[str, Any], data) if isinstance(data, dict) else {}
 
     def _request_token(self, request: web.Request) -> str | None:
         auth = request.headers.get("Authorization", "")
@@ -729,15 +729,22 @@ class GroupChatChannel(BaseChannel):
 
     def _read_config(self) -> dict[str, Any]:
         try:
-            return json.loads(self._config_file().read_text(encoding="utf-8"))
+            parsed: Any = json.loads(self._config_file().read_text(encoding="utf-8"))
         except Exception:
             return {}
+        return cast(dict[str, Any], parsed) if isinstance(parsed, dict) else {}
 
     def _capabilities_payload(self) -> dict[str, Any]:
         cfg = self._read_config()
-        tools_cfg = cfg.get("tools") or {}
+
+        def section_of(parent: dict[str, Any], key: str) -> dict[str, Any]:
+            value = parent.get(key)
+            return cast(dict[str, Any], value) if isinstance(value, dict) else {}
+
+        tools_cfg = section_of(cfg, "tools")
+
         def tool(key: str, name: str, desc: str, field: str = "enable") -> dict[str, Any]:
-            section = tools_cfg.get(key) or {}
+            section = section_of(tools_cfg, key)
             return {"id": key, "name": name, "description": desc,
                     "enabled": bool(section.get(field, True))}
         tools = [
@@ -747,8 +754,14 @@ class GroupChatChannel(BaseChannel):
             tool("cliApps", "CLI 应用", "调用已安装的命令行应用"),
             tool("imageGeneration", "生成图片", "需要配置图片模型密钥", field="enabled"),
         ]
-        disabled = set((cfg.get("agents", {}).get("defaults", {}) or {}).get("disabledSkills") or [])
-        skills = []
+        defaults = section_of(section_of(cfg, "agents"), "defaults")
+        disabled_raw = defaults.get("disabledSkills")
+        disabled: set[str] = (
+            {str(item) for item in cast(list[Any], disabled_raw)}
+            if isinstance(disabled_raw, list)
+            else set()
+        )
+        skills: list[dict[str, Any]] = []
         roots = [Path(__file__).resolve().parents[2] / "skills",
                  Path("~/.daisy/workspace/skills").expanduser()]
         seen: set[str] = set()
@@ -770,7 +783,8 @@ class GroupChatChannel(BaseChannel):
                     pass
                 skills.append({"id": name, "name": name, "description": desc,
                                "enabled": name not in disabled})
-        model = (cfg.get("agents", {}).get("defaults", {}) or {}).get("model") or ""
+        model_raw = defaults.get("model")
+        model = model_raw if isinstance(model_raw, str) else ""
         return {"tools": tools, "skills": skills, "model": model,
                 "note": "开关写入服务器配置，部分工具需重启 daisy 后生效。"}
 
@@ -930,26 +944,31 @@ class GroupChatChannel(BaseChannel):
         if request.content_type == "multipart/form-data":
             reader = await request.multipart()
             async for part in reader:
-                if part.filename:
-                    chunks: list[bytes] = []
-                    size = 0
-                    while True:
-                        chunk = await part.read_chunk()
-                        if not chunk:
-                            break
-                        size += len(chunk)
-                        if size > self.config.max_file_bytes:
-                            raise StoreError(413, "文件太大了")
-                        chunks.append(chunk)
-                    name = (
-                        Path(request.query.get("name") or part.filename).name[:120]
-                        or "file"
-                    )
-                    mime = (
-                        part.headers.get("Content-Type")
-                        or "application/octet-stream"
-                    )
-                    return name, mime, b"".join(chunks)
+                # Nested multipart parts arrive as MultipartReader, not a file.
+                if not isinstance(part, BodyPartReader):
+                    continue
+                filename = part.filename
+                if not filename:
+                    continue
+                chunks: list[bytes] = []
+                size = 0
+                while True:
+                    chunk = await part.read_chunk()
+                    if not chunk:
+                        break
+                    size += len(chunk)
+                    if size > self.config.max_file_bytes:
+                        raise StoreError(413, "文件太大了")
+                    chunks.append(chunk)
+                name = (
+                    Path(request.query.get("name") or filename).name[:120]
+                    or "file"
+                )
+                mime = (
+                    part.headers.get("Content-Type")
+                    or "application/octet-stream"
+                )
+                return name, mime, b"".join(chunks)
             raise StoreError(400, "没有收到文件")
         name = Path(
             request.query.get("name")

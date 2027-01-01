@@ -15,7 +15,7 @@ from daisy.session import turn_continuation
 if TYPE_CHECKING:
     from daisy.agent.loop import AgentLoop
     from daisy.config.network import NetworkConfig
-    from daisy.config.schema import ToolsConfig
+    from daisy.config.schema import ProvidersConfig, ToolsConfig
     from daisy.providers.factory import ProviderSnapshot
 
 
@@ -25,6 +25,7 @@ def register_default_tools(
     tools_config: ToolsConfig,
     network_config: NetworkConfig,
     provider_snapshot_loader: Callable[..., ProviderSnapshot] | None = None,
+    providers_config: ProvidersConfig | None = None,
 ) -> None:
     loop.register_runtime_context_provider(session_message_runtime_context)
     runtime_control = AgentRuntimeControl(
@@ -46,6 +47,7 @@ def register_default_tools(
         exec_session_manager=loop.exec_session_manager,
         sessions=loop.sessions,
         provider_snapshot_loader=provider_snapshot_loader,
+        providers_config=providers_config,
         timezone=loop.context.timezone or "UTC",
         workspace_sandbox=loop.workspace_scopes.sandbox_status,
         runtime_control=runtime_control,

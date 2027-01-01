@@ -24,9 +24,9 @@ if not DINGTALK_AVAILABLE:
 from daisy.bus.events import OutboundMessage
 from daisy.bus.queue import MessageBus
 from daisy.channels.dingtalk.runtime import (
+    DaisyDingTalkHandler,
     DingTalkChannel,
     DingTalkConfig,
-    DaisyDingTalkHandler,
 )
 
 

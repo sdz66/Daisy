@@ -18,7 +18,7 @@ import secrets
 import sqlite3
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
@@ -78,6 +78,12 @@ def _now() -> int:
     return int(time.time())
 
 
+def _lastrowid(cur: sqlite3.Cursor) -> int:
+    if cur.lastrowid is None:
+        raise RuntimeError("insert did not produce a row id")
+    return cur.lastrowid
+
+
 class StoreError(Exception):
     """Domain error carrying the HTTP status the API layer should return."""
 
@@ -129,7 +135,7 @@ class GroupChatStore:
 
     # -- plumbing ------------------------------------------------------
     @contextmanager
-    def _conn(self) -> Iterator[sqlite3.Connection]:
+    def _conn(self) -> Generator[sqlite3.Connection]:
         with self._lock:
             self.db_path.parent.mkdir(parents=True, exist_ok=True)
             conn = sqlite3.connect(self.db_path, timeout=30)
@@ -191,14 +197,14 @@ class GroupChatStore:
                 " VALUES(?,?,?,?,?)",
                 (username, display, hash_password(password), color, _now()),
             )
-            user_id = int(cur.lastrowid)
+            user_id = _lastrowid(cur)
             # private agent room （悄悄话）
             cur = conn.execute(
                 "INSERT INTO rooms(kind,title,created_by,created_at)"
                 " VALUES('private_agent',?,?,?)",
                 (f"和 {AGENT_NAME} 悄悄话", user_id, _now()),
             )
-            private_room_id = int(cur.lastrowid)
+            private_room_id = _lastrowid(cur)
             conn.execute(
                 "INSERT INTO members(room_id,user_id,role,joined_at) VALUES(?,?,'owner',?)",
                 (private_room_id, user_id, _now()),
@@ -300,7 +306,7 @@ class GroupChatStore:
                 " ORDER BY COALESCE(last_id,0) DESC, r.id",
                 (user_id, user_id),
             ).fetchall()
-            rooms = []
+            rooms: list[dict[str, Any]] = []
             for r in rows:
                 members = conn.execute(
                     "SELECT u.id,u.username,u.display_name,u.color,(u.avatar_blob IS NOT NULL) AS has_avatar,u.avatar_updated_at,mb.role,"
@@ -308,7 +314,7 @@ class GroupChatStore:
                     " JOIN users u ON u.id=mb.user_id WHERE mb.room_id=?",
                     (r["id"],),
                 ).fetchall()
-                online_here = room_online(r["id"]) if room_online else set()
+                online_here: set[int] = room_online(r["id"]) if room_online else set()
                 rooms.append({
                     "id": r["id"], "kind": r["kind"], "title": r["title"],
                     "announcement": r["announcement"] or "",
@@ -388,7 +394,7 @@ class GroupChatStore:
                 "INSERT INTO rooms(kind,title,created_by,created_at) VALUES('group',?,?,?)",
                 (title, user["id"], _now()),
             )
-            room_id = int(cur.lastrowid)
+            room_id = _lastrowid(cur)
             conn.execute(
                 "INSERT INTO members(room_id,user_id,role,joined_at) VALUES(?,?,'owner',?)",
                 (room_id, user["id"], _now()),
@@ -483,7 +489,7 @@ class GroupChatStore:
                 " VALUES('private_dm',?,?,?)",
                 (title, user["id"], _now()),
             )
-            room_id = int(cur.lastrowid)
+            room_id = _lastrowid(cur)
             for uid in (user["id"], other_id):
                 conn.execute(
                     "INSERT INTO members(room_id,user_id,role,joined_at)"
@@ -580,7 +586,7 @@ class GroupChatStore:
                 reply_to_id, json.dumps(mentioned), client_msg_id,
             ),
         )
-        msg_id = int(cur.lastrowid)
+        msg_id = _lastrowid(cur)
         if sender_id != AGENT_USER_ID:  # sender has read up to own message
             conn.execute(
                 "UPDATE members SET last_read_message_id=MAX(last_read_message_id,?),"
@@ -733,7 +739,7 @@ class GroupChatStore:
                 " VALUES(?,?,?,?,?,?,?)",
                 (room_id, sid, name, mime, len(blob), blob, _now()),
             )
-            file_id = int(cur.lastrowid)
+            file_id = _lastrowid(cur)
             msg = self._insert_message(
                 conn, room_id, sid, sname,
                 content if content is not None else f"上传了文件 {name}",

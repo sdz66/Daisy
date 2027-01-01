@@ -255,7 +255,7 @@ function Shell({ draftStore, runtimeSurface, onModelNameChange, onLogout, onNati
   // Mobile landing is the private chat with daisy (original MobileWelcome
   // greeting + suggestions + composer), not the topic overview list.
   // Topics stay reachable from the top bar; desktop keeps the overview hero.
-  const hero = !nav.mobile && workspaceVisible && !chatKey && overview.showHero ? (
+  const hero = (!nav.mobile || view === "overview") && workspaceVisible && !chatKey && overview.showHero ? (
     <div className={emptyError ? "hidden" : "h-full w-full"}
       aria-hidden={emptyError || undefined} {...(emptyError ? { inert: "" } : {})}>
       <Suspense fallback={<StartupShell embedded surface="overview" />}>

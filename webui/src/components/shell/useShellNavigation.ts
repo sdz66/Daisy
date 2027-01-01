@@ -181,9 +181,10 @@ export function useShellNavigation(initial: ShellRoute, remote: ReturnType<typeo
   }, [activeKey, catalogLoaded, get, go, loading, sessions, sessionsByKey, temporarySessions]);
   useEffect(() => {
     if (!pendingLanding || loading) return;
-    if (sessions.length || temporarySessions.length) go(overviewShellRoute(), { replace: true, animate: false });
-    else if (error === null) setPendingLanding(false);
-  }, [error, go, loading, pendingLanding, sessions.length, temporarySessions.length]);
+    if (sessions.length || temporarySessions.length) {
+      go(mobile ? defaultShellRoute() : overviewShellRoute(), { replace: true, animate: false });
+    } else if (error === null) setPendingLanding(false);
+  }, [error, go, loading, mobile, pendingLanding, sessions.length, temporarySessions.length]);
 
   const openSettings = useCallback((section: SettingsSectionKey = "overview", settingsFocus?: SettingsFocusTarget) => {
     setSearchOpen(false);

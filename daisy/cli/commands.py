@@ -188,8 +188,8 @@ def acp(
         from daisy.config.home import get_home_path
         from daisy.config.loader import get_config_path
         from daisy.config.paths import get_data_dir
-        from daisy.data_access import data_access, profile_data_paths
         from daisy.daisy import Daisy
+        from daisy.data_access import data_access, profile_data_paths
 
         config, workspace = resolve_launch_selectors(config, workspace)
         runtime_config = _load_runtime_config(config, workspace)
