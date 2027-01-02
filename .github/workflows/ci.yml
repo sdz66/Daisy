@@ -808,7 +808,7 @@ jobs:
 
       - name: Verify first-boot gateway and WebUI
         run: |
-          docker tag daisy:test "$(basename "$PWD")-daisy-cli"
+          docker tag daisy:test "$(basename "$PWD" | tr '[:upper:]' '[:lower:]')-daisy-cli"
           python scripts/docker_compose_smoke.py --image daisy:test
 
       - name: Verify old-image upgrade without replacing user data
