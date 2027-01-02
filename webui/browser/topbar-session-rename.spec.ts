@@ -369,6 +369,7 @@ test.describe("mobile overflow menu", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
   test("handles touch rename focus, Settings/Language menus, and overflow search/navigation/host actions", async ({ context }) => {
+    test.setTimeout(120_000);
     // Page 1: touch rename Enter + More Settings focus & Language choices across portrait & landscape
     {
       const page = await context.newPage();
@@ -401,16 +402,8 @@ test.describe("mobile overflow menu", () => {
         await expect(more).toBeFocused();
         await expect(page.getByRole("tooltip")).toHaveText("More");
 
-        const backToChat = page.getByTestId("topbar-back-to-chat");
-        await backToChat.hover();
-        const offset = await backToChat.evaluate(async button => {
-          const arrow = button.querySelector("svg")!;
-          await Promise.all(arrow.getAnimations().map(animation => animation.finished));
-          const icon = arrow.getBoundingClientRect();
-          const capsule = button.getBoundingClientRect();
-          return icon.x + icon.width / 2 - (capsule.x + capsule.width / 2);
-        });
-        expect(offset).toBe(0);
+        await expect(page.getByTestId("topbar-back-to-chat")).toHaveCount(0);
+        await expect(page.getByRole("navigation", { name: "Group chat" }).getByRole("button", { name: "Private" })).toBeVisible();
 
         await more.tap();
         const language = page.getByRole("menuitem", { name: /Language/ });

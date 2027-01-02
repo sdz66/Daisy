@@ -617,7 +617,7 @@ function BatchBar({ model }: { model: Controller }) {
     );
   }
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-6 z-30 flex justify-center px-4">
+    <div className="pointer-events-none fixed inset-x-0 bottom-24 z-30 sm:bottom-6 flex justify-center px-4">
       <m.div
         data-testid="mission-control-batch-bar"
         layout={motionAllowed}

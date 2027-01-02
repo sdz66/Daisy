@@ -236,7 +236,7 @@ test("inline references preserve native editing across widths and themes", async
         const sessionLink = page.getByRole("link", { name: "相关会话", exact: true });
         await sessionLink.waitFor({ state: "visible", timeout: 15_000 });
         await expect(sessionLink).toHaveAttribute("href", "#/chat/websocket%3Atypography");
-        const referenceInk = theme === "light" ? "rgb(173, 69, 11)" : "rgb(244, 169, 73)";
+        const referenceInk = theme === "light" ? "rgb(26, 95, 175)" : "rgb(245, 194, 47)";
         await expect(sessionLink.locator("span")).toHaveCSS("color", referenceInk);
         await sessionLink.click();
         await expect(page).toHaveURL(/#\/chat\/websocket%3Atypography$/);

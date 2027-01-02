@@ -108,6 +108,7 @@ export function SettingsSectionSkeleton({ section, showRestart, sandboxSupported
   const loading = (content: ReactNode) => <SkeletonStatus label={t("settings.status.loading")} className="settings-stack">{content}</SkeletonStatus>;
   if (isCapabilitySection(section)) return loading(<>
     <div className="settings-section-heading"><Title heading /></div>
+    <SettingsGroup><div className="flex min-h-[68px] items-center gap-3 px-4 py-3.5 sm:px-5">{bar("h-9 w-9 shrink-0 rounded-control")}{bar("h-3.5 w-28")}</div></SettingsGroup>
     {[0, 1, 2, 3].map(index => <SettingsGroup key={index}><Row control={index === 3 ? "switch" : "feature"} /></SettingsGroup>)}
   </>);
   switch (section) {

@@ -85,7 +85,7 @@ const BLUR = 3
 const fallback: Record<GlassMaterial, string> = {
   // Text follows the glass's own tone once it draws, so it reads on any backdrop.
   clear:
-    'border border-transparent bg-white/(--glass-card-tint) text-neutral-900 backdrop-blur-(--glass-card-blur) backdrop-saturate-150 dark:border-white/45 dark:bg-[#282828]/(--glass-card-tint-dark) dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900',
+    'border border-transparent bg-white/[var(--glass-card-tint)] text-neutral-900 backdrop-blur-[var(--glass-card-blur)] backdrop-saturate-150 dark:border-white/45 dark:bg-[#282828]/[var(--glass-card-tint-dark)] dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900',
   tinted: '',
 }
 

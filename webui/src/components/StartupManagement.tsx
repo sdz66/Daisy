@@ -31,7 +31,7 @@ const settings = <div className="startup-settings">
   </div>
   <div className="startup-notifications">{rows(["switch", "switch"])}<div className="startup-block startup-footnote" /></div>
   <div className="startup-models">{rows(["preset"])}<div className="startup-model-actions">{pair}</div></div>
-  <div className="startup-capabilities">{heading}{repeat(4, rows(["switch"], false))}</div>
+  <div className="startup-capabilities">{heading}<div className="startup-card startup-skills-entry" />{repeat(4, rows(["switch"], false))}</div>
   <div className="startup-runtime">
     {rows(["switch"])}{rows(["switch", "timeout"])}{rows(["switch", "switch", "switch", "switch"])}
     {rows(["field"])}{rows(["status", "status"])}

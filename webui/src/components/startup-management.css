@@ -111,6 +111,8 @@
 [data-startup-section="about"] .startup-about,
 :is([data-startup-section="capabilities"], [data-startup-section="image"], [data-startup-section="voice"], [data-startup-section="browser"], [data-startup-section="memory"]) .startup-capabilities { display: block; }
 .startup-settings > div > * + * { margin-top: 20px; }
+.startup-skills-entry { height: 70px; }
+.startup-capabilities .startup-setting { margin: 1px; }
 .startup-settings-heading { display: flex; align-items: center; height: 20px; margin-bottom: 20px; padding-inline: var(--settings-inset); }
 .startup-settings-heading .startup-block { width: 96px; height: 12px; }
 .startup-card { overflow: hidden; border-radius: 22px; background: var(--startup-surface); }
@@ -182,7 +184,7 @@
 [data-startup-surface="remote"] .startup-remote { display: block; }
 [data-startup-surface="remote"] .startup-back { display: none; }
 .startup-directory i { display: block; height: 12px; border-radius: 4px; background: var(--startup-fill, hsl(var(--muted-foreground) / .2)); }
-.startup-directory-local { display: flex; align-items: center; gap: 12px; min-height: 63px; padding: 12px var(--settings-inset, 16px); border-radius: 22px; background: var(--startup-surface, hsl(var(--settings-surface))); }
+.startup-directory-local { margin: 1px; display: flex; align-items: center; gap: 12px; min-height: 63px; padding: 12px var(--settings-inset, 16px); border-radius: 22px; background: var(--startup-surface, hsl(var(--settings-surface))); }
 .startup-directory-local > i { width: 16px; height: 16px; }
 .startup-directory-local > div > i { width: 104px; }
 .startup-directory-local > div > i + i { width: 72px; height: 10px; margin-top: 8px; opacity: .65; }

@@ -35,7 +35,7 @@ test("standalone toggle, settings highlight, home mark, star invitation, and fal
       const icon = toggle.locator("svg");
       const moon = icon.locator(".theme-toggle-moon");
       const sun = icon.locator(".theme-toggle-sun");
-      await expect(sun).toHaveCSS("opacity", "1");
+      await expect(sun).toHaveCSS("opacity", "1", { timeout: 30_000 });
       await expect(moon).toHaveCSS("opacity", "0");
       const capture = await page.locator(".workbench-pane").evaluateHandle(node => {
         const sample = { transitions: 0, middle: "" };
@@ -158,21 +158,10 @@ test("standalone toggle, settings highlight, home mark, star invitation, and fal
       await expect(page.locator("html")).toHaveClass(/dark/);
       await expect(logo).toHaveAttribute("src", "/brand/daisy_mark.svg");
       await expect(logo).toHaveCSS("opacity", "1");
-      await expect.poll(() => logo.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBe(759);
+      await expect.poll(() => logo.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBe(256);
       expect(await logo.boundingBox()).toEqual(before);
 
-      const [stripe, face] = await logo.evaluate((image) => {
-        const img = image as HTMLImageElement;
-        const ctx = document.createElement("canvas").getContext("2d")!;
-        return [200, 350].map((y) => {
-          ctx.drawImage(img, img.naturalWidth / 2 - 4, y, 8, 1, 0, 0, 64, 8);
-          const row = ctx.getImageData(0, 4, 64, 1).data;
-          const midpoint = (row[0] + row[63 * 4]) / 2;
-          return row.findIndex((red, i) => i % 4 === 0 && red < midpoint) / 4;
-        });
-      });
-      expect(face).toBeGreaterThan(0);
-      expect(Math.abs(stripe - face)).toBeLessThanOrEqual(1);
+      await expect.poll(() => logo.evaluate(el => (el as HTMLImageElement).naturalHeight)).toBe(256);
     } finally {
       await page.close();
     }

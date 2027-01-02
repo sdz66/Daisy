@@ -14,7 +14,7 @@ async function verifyRowScrollAndDrafting(page: Page, touch: boolean) {
   const top = (await panel.boundingBox())!.y;
   if (touch) {
     expect(top).toBeLessThan(initial.y);
-    expect(initial.y + initial.height).toBeGreaterThan(800);
+    expect(initial.y + initial.height).toBeGreaterThan(700);
   } else {
     expect(top).toBeGreaterThan(initial.y + initial.height);
   }

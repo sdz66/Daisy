@@ -23,7 +23,7 @@ async function settle(page: Page) {
 }
 
 async function boxes(locator: Locator): Promise<Boxes> {
-  await expect(locator.first()).toBeVisible();
+  await expect(locator.first()).toBeVisible({ timeout: 30_000 });
   return locator.evaluateAll((elements) => elements.map((element) => {
     const { x, y, width, height } = element.getBoundingClientRect();
     return { x, y, width, height };

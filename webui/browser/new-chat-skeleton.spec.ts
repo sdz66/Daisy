@@ -73,7 +73,7 @@ for (const group of groups) {
             await expect(empty.getByRole("heading", {
               level: 1, name: locale === "en" ? "New topic" : "新建话题",
             })).toHaveClass("sr-only");
-            await expect(empty.locator(":scope > :not(.sr-only)")).toHaveCount(0);
+            await expect(empty.locator(":scope > :not(.sr-only)")).toHaveCount(c.width < 640 ? 1 : 0);
           }
 
           await page.goto(`${url}&loading`);

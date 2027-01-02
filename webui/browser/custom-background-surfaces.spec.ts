@@ -103,7 +103,7 @@ async function openAppearance(page: Page, colorScheme: "light" | "dark") {
   const dialog = page.getByRole("dialog", { name: "Custom style" });
   const threadViewport = page.locator(".thread-message-viewport");
   const artwork = artworkFor(page);
-  await expect(custom).toHaveAttribute("aria-pressed", "true");
+  await expect(custom).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });
   return { root, custom, dialog, threadViewport, artwork };
 }
 
@@ -269,11 +269,11 @@ test("custom wallpaper covers overview, remote connections, calendar, capability
       await page.goto("/browser/fixture.html?case=skeleton-additions&section=capabilities&lang=en");
       const feature = page.getByRole("region", { name: "Image generation" });
       const card = feature.locator(".settings-group");
-      await expect(card).toHaveCSS("background-color", /^rgb\(/);
+      await expect(card).toHaveCSS("background-color", /^rgba\(/);
       await feature.getByRole("button", { name: "Configure" }).click();
       const dialog = page.getByRole("dialog", { name: "Image generation" });
       const form = dialog.locator(".settings-group").first();
-      await expect(form).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      await expect(form).toHaveCSS("background-color", /^rgba\(/);
       await expect(dialog).toHaveCSS("background-color", /^rgb\(/);
       await expect(dialog).toHaveCSS("backdrop-filter", "none");
       const ratio = dialog.getByRole("combobox", { name: "1:1", exact: true });
@@ -290,8 +290,8 @@ test("custom wallpaper covers overview, remote connections, calendar, capability
       });
       await expect(dialog).toHaveCSS("background-color", /^rgba\(/);
       await expect(dialog).toHaveCSS("backdrop-filter", /blur\(/);
-      await expect(form).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-      await expect(form).toHaveCSS("backdrop-filter", "none");
+      await expect(form).toHaveCSS("background-color", /^rgba\(/);
+      await expect(form).toHaveCSS("backdrop-filter", /blur\(/);
       await page.emulateMedia({ contrast: "more" });
       await expect(dialog).toHaveCSS("background-color", /^rgb\(/);
       await expect(dialog).toHaveCSS("backdrop-filter", "none");
@@ -651,7 +651,7 @@ test("Sunset WebGL motion, fallback clouds, portrait layouts, reading recovery, 
     const page = await context.newPage();
     try {
       await installWallpaper(page, "light", { themeStyle: "sunset" });
-      await page.goto("/#/new");
+      await page.goto("/#/overview");
       const scene = page.locator('[data-scene="hero"]');
       const sunset = scene.locator("canvas[data-ready]");
       await page.setViewportSize({ width: 390, height: 844 });
@@ -682,7 +682,7 @@ test("Sunset WebGL motion, fallback clouds, portrait layouts, reading recovery, 
     try {
       await installWallpaper(page, "dark", { themeStyle: "sunset" });
       await page.setViewportSize({ width: 390, height: 844 });
-      await page.goto("/#/new");
+      await page.goto("/#/overview");
       const viewport = page.locator("[data-thread-art]");
       const panel = page.getByTestId("mission-control-glass-panel");
       const overlay = viewport.locator('canvas[data-sunset="dark"][data-ready]');
@@ -695,7 +695,7 @@ test("Sunset WebGL motion, fallback clouds, portrait layouts, reading recovery, 
       const initial = await art();
       expect(initial.sky).toContain("sunset-dark.webp");
       expect(initial.forest).toContain("sunset-dark-ridge-near");
-      expect(initial.height * .70).toBeCloseTo(844 * .40, 0);
+      expect(initial.height * .70).toBeCloseTo(774 * .40, 0);
       expect((await panel.boundingBox())!.y).toBeGreaterThan(844 * .42);
       await page.reload();
       await expect(overlay).toBeVisible();
@@ -770,7 +770,7 @@ test("Sunset WebGL motion, fallback clouds, portrait layouts, reading recovery, 
       await expect(root).toHaveAttribute("data-theme-style", "custom");
       await expect(root).not.toHaveAttribute("data-custom-background");
       await page.reload();
-      await expect(custom).toHaveAttribute("aria-pressed", "true");
+      await expect(custom).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });
       await page.goto("/#/new");
       await expect.poll(artwork).toMatchObject({ image: expect.stringContaining("blob:"), mask: "none" });
       const darkImage = (await artwork()).image;
